@@ -5,7 +5,7 @@
 // back to in-memory mock data so the layout can be inspected without Chrome.
 
 import { portalUrlForUrn, portalUrlForNode, PORTAL_URL } from './lib/config.js';
-import { loadOrgChoice, orgSelectOptions, showOrgSelect } from './lib/orgs.js';
+import { loadOrgChoice, orgSelectOptions, showOrgHint, showOrgSelect } from './lib/orgs.js';
 import { parseDisplayUrn, buildResolverUrl, CANONICAL_SCHEME } from './lib/urn.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -231,13 +231,12 @@ async function storeLastTab(name) {
 
 async function initOrgs() {
   const choice = await loadOrgChoice({ fetchOrgs: async () => (await bg('listOrganizations')).organizations, stored: await getStoredOrgRef() });
+  // amalit-chrome-extension#26: a failed fetch says so where the switcher would be; the stored choice stays in storage.
+  // Set before the unauthorized return, so a hint from an earlier call is never left on screen.
+  showOrgHint($('#org-hint'), choice.hint);
   if (choice.unauthorized) return handleUnauthorized();
   orgs = choice.orgs;
   activeOrgRef = choice.active;
-  // amalit-chrome-extension#26: a failed fetch says so where the switcher would be; the stored choice stays in storage.
-  const hint = $('#org-hint');
-  hint.textContent = choice.hint || '';
-  hint.classList.toggle('hidden', !choice.hint);
   const sel = $('#org-select');
   sel.innerHTML = '';
   for (const o of orgSelectOptions(orgs, activeOrgRef)) {

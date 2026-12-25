@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildSchema, parse, validate, Kind } from 'graphql';
 import { getVariableValues } from 'graphql/execution/values.js';
-import { sent, api, calls } from './support/capture-operations.mjs';
+import { sent, api, calls, installStubs } from './support/capture-operations.mjs';
+installStubs();
 
 const schema = buildSchema(readFileSync(fileURLToPath(new URL('./server-schema.graphql', import.meta.url)), 'utf8'));
 

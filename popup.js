@@ -5,6 +5,7 @@
 // back to in-memory mock data so the layout can be inspected without Chrome.
 
 import { portalUrlForUrn, portalUrlForNode, PORTAL_URL } from './lib/config.js';
+import { pickActiveOrg, orgSelectOptions, showOrgSelect } from './lib/orgs.js';
 import { parseDisplayUrn, buildResolverUrl, CANONICAL_SCHEME } from './lib/urn.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -36,8 +37,8 @@ function bg(type, extra = {}) {
 // data so the layout renders; never used inside the real extension.
 function mockBg(type, extra = {}) {
   const organizations = [
-    { id: 'org1', name: 'Acme', urn: 'hrn:org:acme.com', isVisible: true },
-    { id: 'org2', name: 'Holger (personal)', urn: 'hrn:org:holger', isVisible: null },
+    { id: 'org1', name: 'Acme', urn: 'hrn:org:acme.com' },
+    { id: 'org2', name: 'Globex', urn: 'hrn:org:globex.com' },
   ];
   const memoriesAll = [
     { id: 'm1', organizationId: 'org1', urn: 'hrn:mem:acme.com:knowledge-base', name: 'Knowledge Base', class: 'knowledge', shortDescription: 'Shared org knowledge.', description: 'The organization-wide knowledge base: product docs, decisions, and reference material clipped from the web.' },
@@ -61,8 +62,8 @@ function mockBg(type, extra = {}) {
     { id: 't2', organizationId: 'org1', loc: 'tasks:extract-links', urn: 'hrn:node:acme.com:knowledge-base:tasks:extract-links', name: 'Extract links', nodeType: 'task', abstract: 'Pull every outbound link out of the page.', memoryId: 'm1' },
     { id: 't3', organizationId: 'org1', loc: 'tasks:tag', urn: 'hrn:node:acme.com:research:tasks:tag', name: 'Auto-tag', nodeType: 'task', abstract: 'Suggest tags for the node from its content.', memoryId: 'm2' },
   ];
-  // orgId scoping (server-side in production; emulated here for the preview).
-  const byOrg = (arr) => (extra.orgId ? arr.filter((x) => x.organizationId === extra.orgId) : arr);
+  // orgRef scoping (server-side in production; emulated here for the preview).
+  const byOrg = (arr) => (extra.orgRef ? arr.filter((x) => x.organizationId === extra.orgRef) : arr);
 
   const allHits = extra.query
     ? [
@@ -117,8 +118,8 @@ async function getActiveTab() {
 }
 
 // ── active organization ──────────────────────────────────────────────────────
-// The server read queries (memories/apps/globalSearch/findNodes) take an orgId;
-// we scope every tab to the chosen org and persist the choice locally.
+// The server read queries (memories/apps/globalSearch/findNodes) take an orgRef;
+// we scope every tab to the chosen org (or to none: "All organizations") and persist the choice locally.
 
 let orgs = [];
 let activeOrgId = null;
@@ -226,33 +227,25 @@ async function storeLastTab(name) {
   if (name) await chrome.storage.local.set({ lastTab: name });
 }
 
-/** Default active org: the stored one if still accessible, else personal, else first. */
-function pickActiveOrg(list, stored) {
-  if (!list.length) return null;
-  if (stored && list.some((o) => o.id === stored)) return stored;
-  const personal = list.find((o) => o.isVisible == null); // isVisible===null marks personal
-  return (personal || list[0]).id;
-}
-
 async function initOrgs() {
   try {
     const { organizations } = await bg('listOrganizations');
     orgs = organizations || [];
   } catch (err) {
     if (err.unauthorized) return handleUnauthorized();
-    orgs = []; // non-fatal — fall back to cross-org (orgId null)
+    orgs = []; // non-fatal — fall back to cross-org (orgRef null)
   }
   activeOrgId = pickActiveOrg(orgs, await getStoredOrgId());
   const sel = $('#org-select');
   sel.innerHTML = '';
-  for (const o of orgs) {
+  for (const o of orgSelectOptions(orgs, activeOrgId)) {
     const opt = document.createElement('option');
-    opt.value = o.id;
-    opt.textContent = o.name;
-    opt.selected = o.id === activeOrgId;
+    opt.value = o.value;
+    opt.textContent = o.label;
+    opt.selected = o.selected;
     sel.appendChild(opt);
   }
-  sel.classList.toggle('hidden', orgs.length <= 1); // hide when there's nothing to switch
+  sel.classList.toggle('hidden', !showOrgSelect(orgs));
 }
 
 async function onOrgChange() {
@@ -499,7 +492,7 @@ async function fetchFindPage() {
   try {
     const { hits, total } = await bg('search', {
       query: findQuery,
-      orgId: activeOrgId,
+      orgRef: activeOrgId,
       limit: FIND_PAGE_SIZE,
       offset: findPage * FIND_PAGE_SIZE,
     });
@@ -560,8 +553,8 @@ async function initImport() {
   if (addDate) applyDateToFields(true);
   try {
     const [{ memories }, { apps }] = await Promise.all([
-      bg('listMemories', { orgId: activeOrgId }),
-      bg('listApps', { orgId: activeOrgId }),
+      bg('listMemories', { orgRef: activeOrgId }),
+      bg('listApps', { orgRef: activeOrgId }),
     ]);
     fillSelect($('#memory'), memories.map((m) => ({ value: m.id, urn: m.urn, label: `${m.name}${m.class ? '  ·  ' + m.class : ''}` })));
     fillSelect($('#app'), apps.map((a) => ({ value: a.id, urn: a.urn, label: a.name })), '— none —');
@@ -770,11 +763,11 @@ async function onAppChange() {
   taskSel.disabled = false;
   if (!appId) return taskField.classList.add('hidden');
   try {
-    const { tasks } = await bg('listAppTasks', { appId });
+    const { tasks } = await bg('listAppTasks', { appRef: appId });
     for (const t of tasks) {
       const o = document.createElement('option');
-      o.value = t.name; // page-import runTask resolves the task by name
-      if (t.urn) o.dataset.urn = t.urn; // file-import importNode wants the URN
+      o.value = t.name; // display only; the run takes the task's URN
+      if (t.urn) o.dataset.urn = t.urn; // runTask(nodeRef) takes the node URN
       o.textContent = t.loc ? `${t.name}  ·  ${t.loc}` : t.name; // loc disambiguates same-named tasks across memories
       taskSel.appendChild(o);
     }
@@ -963,7 +956,7 @@ async function loadTasks() {
   const empty = $('#tasks-empty');
   if (allTasks) return renderTasks($('#task-find').value);
   try {
-    const { tasks } = await bg('listTasks', { orgId: activeOrgId });
+    const { tasks } = await bg('listTasks', { orgRef: activeOrgId });
     allTasks = tasks;
     renderTasks('');
   } catch (err) {
@@ -1007,7 +1000,7 @@ let memoryPage = 0;
 async function loadMemories() {
   if (allMemories) return renderMemoriesPage();
   try {
-    const { memories } = await bg('listMemories', { orgId: activeOrgId });
+    const { memories } = await bg('listMemories', { orgRef: activeOrgId });
     allMemories = memories;
     memoryPage = 0;
     renderMemoriesPage();
@@ -1089,10 +1082,8 @@ function taskToDetail(t) {
       t.nodeType && { k: 'Type', v: t.nodeType },
     ].filter(Boolean),
     preview: t.abstract,
-    // Carry the node URN so Run uses the server's URN bypass (unambiguous),
-    // instead of name-only resolution that can hit the wrong same-named task
-    // or the server's default memory. Falls back to name when urn is absent.
-    run: { taskName: t.name, urn: t.urn || null },
+    // runTask takes the task node's URN (or id): the server accepts no loose name.
+    run: { nodeRef: t.urn || t.id },
   };
 }
 
@@ -1229,7 +1220,7 @@ async function runDetailTask(run, btn) {
   btn.textContent = 'Running…';
   setStatus('#detail-status', null);
   try {
-    const { result } = await bg('runTask', { taskName: run.taskName, urn: run.urn });
+    const { result } = await bg('runTask', { nodeRef: run.nodeRef });
     setStatus('#detail-status', 'ok', typeof result === 'string' && result ? result.slice(0, 400) : 'Task run.');
   } catch (err) {
     if (err.unauthorized) return handleUnauthorized();

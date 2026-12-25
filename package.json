@@ -1,0 +1,13 @@
+{
+  "name": "hadron-chrome-extension",
+  "private": true,
+  "description": "Dev tooling only: nothing here ships in the extension zip (scripts/package.sh packages an explicit file list).",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "graphql": "^16.11.0"
+  }
+}

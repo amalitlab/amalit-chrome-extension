@@ -27,9 +27,16 @@ Add it, pin the icon, click it, and **Sign in to Hadron**.
   Optional **App → task** to process the import.
 - **Tasks** — browse and run runnable task nodes.
 - **Memories** — browse your memories.
-- **Active-organization switcher** — scope every tab to one org.
+- **Active-organization switcher** — scope every tab to one org, or to **All organizations** (the default; the server no longer has a personal organization, `hrn:node:hadronmemory.com:specs:cor:acl:080:01`).
 - **URN chips** everywhere — copy a node/memory URN or a shareable portal link in one click.
 - **OAuth login** against `srv.hadronmemory.com` via `chrome.identity.launchWebAuthFlow`.
+
+## Server compatibility
+
+The queries use the server's current names: `orgRef` (memories, apps, search, tasks), `appRef` (an App's tasks), `nodeRef` (running a
+task: its URN or id), `memoryRef` (importing into a memory). A server that still takes `orgId`/`appId` refuses them, and a build older
+than this one refuses a current server. Checked against hadron-server main `7423006b59` (server 0.134.0 to 0.137.0). `npm test`
+validates every operation against `test/server-schema.graphql`; see `test/README.md` for when to refresh it.
 
 ## Develop (load unpacked)
 

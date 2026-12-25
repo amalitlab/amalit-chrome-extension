@@ -39,7 +39,7 @@ async function runImportTask(node, { taskUrn, appRef, extraArgs } = {}) {
   if (!node || !taskUrn || !appRef) return { ran: false };
   try {
     const runId = await runTask({
-      urn: taskUrn,
+      nodeRef: taskUrn,
       appRef,
       runAsSelf: true,
       args: { importedNodeUrn: node.urn, nodeLoc: node.loc, ...extraArgs },
@@ -72,28 +72,28 @@ const handlers = {
     return { organizations: await listOrganizations() };
   },
 
-  async listMemories({ orgId } = {}) {
-    return { memories: await listMemories(orgId) };
+  async listMemories({ orgRef } = {}) {
+    return { memories: await listMemories(orgRef) };
   },
 
-  async listApps({ orgId } = {}) {
-    return { apps: await listApps(orgId) };
+  async listApps({ orgRef } = {}) {
+    return { apps: await listApps(orgRef) };
   },
 
-  async listAppTasks({ appId }) {
-    return { tasks: await listAppTasks(appId) };
+  async listAppTasks({ appRef }) {
+    return { tasks: await listAppTasks(appRef) };
   },
 
-  async listTasks({ orgId } = {}) {
-    return { tasks: await listTasks(orgId) };
+  async listTasks({ orgRef } = {}) {
+    return { tasks: await listTasks(orgRef) };
   },
 
-  async search({ query, orgId, limit, offset }) {
-    return { ...(await globalSearch(query, { orgId, limit, offset })) };
+  async search({ query, orgRef, limit, offset }) {
+    return { ...(await globalSearch(query, { orgRef, limit, offset })) };
   },
 
-  async runTask({ taskName, memory, urn, args }) {
-    return { result: await runTask({ taskName, memory, urn, args }) };
+  async runTask({ nodeRef, args }) {
+    return { result: await runTask({ nodeRef, args }) };
   },
 
   // Import a local file: inline content → importNode (HTML/Markdown converted

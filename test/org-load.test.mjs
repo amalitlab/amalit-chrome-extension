@@ -42,4 +42,7 @@ test('the popup shows the hint where the switcher would be, and uses loadOrgChoi
   assert.match(html, /id="org-hint"/);
   assert.match(popup, /loadOrgChoice\(/);
   assert.match(popup, /#org-hint/);
+  // The two inputs the choice depends on are wired: the stored choice goes in, and an unauthorized answer still signs out.
+  assert.match(popup, /loadOrgChoice\(\{[^}]*stored: await getStoredOrgRef\(\)/);
+  assert.match(popup, /if \(choice\.unauthorized\) return handleUnauthorized\(\)/);
 });

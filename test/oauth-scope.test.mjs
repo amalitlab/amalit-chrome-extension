@@ -158,3 +158,41 @@ test('the popup reads reauth from getAuthState and the background hands it back'
   assert.match(read('background.js'), /getAuthState/);
   assert.match(read('background.js'), /reauth/);
 });
+
+// ── round 2 (BLIND F2/F3/F5, LOCAL F1/F2 at d3d2dbbe) ─────────────────────────────────────────────────────────────
+test('sign-in writes the token and its scope in ONE storage call, so no kill between them leaves a token with no scope', async () => {
+  const oauth = await import('../lib/oauth.js');
+  const sets = [];
+  const realSet = chrome.storage.local.set;
+  chrome.storage.local.set = async (o) => { sets.push(Object.keys(o)); return realSet(o); };
+  await oauth.signIn();
+  const withToken = sets.filter((k) => k.includes(STORAGE_KEYS.token));
+  assert.equal(withToken.length, 1);
+  assert.ok(withToken[0].includes(STORAGE_KEYS.tokenScope), `token and scope in one set: ${withToken[0]}`);
+});
+
+test('the token a call uses and the scope it was judged by come from ONE storage read', async () => {
+  const api = await import('../lib/api.js');
+  store[STORAGE_KEYS.token] = 'hdr_user_new'; store[STORAGE_KEYS.tokenScope] = 'account';
+  let reads = 0;
+  const realGet = chrome.storage.local.get;
+  chrome.storage.local.get = async (k) => { reads++; return realGet(k); };
+  await api.listOrganizations();
+  assert.equal(reads, 1, `storage reads for one call: ${reads}`);
+});
+
+test('a refused narrow grant leaves no scope behind either', async () => {
+  const oauth = await import('../lib/oauth.js');
+  tokenResponse = () => ({ access_token: 'hdr_user_narrow', scope: 'mcp' });
+  await assert.rejects(oauth.signIn());
+  assert.equal(store[STORAGE_KEYS.tokenScope], undefined);
+});
+
+test('popup.js: the sign-in-again line is hidden whenever the signed-out view is left, and a refused sign-in says why', () => {
+  const js = read('popup.js');
+  const showView = /function showView\(name\) \{[\s\S]*?\n\}/.exec(js)?.[0] ?? '';
+  assert.match(showView, /reauth-note/, 'showView owns the line, so no view change can leave it on screen');
+  const onSignIn = /async function onSignIn\(\) \{[\s\S]*?\n\}/.exec(js)?.[0] ?? '';
+  assert.match(onSignIn, /setStatus\('#signin-error', 'err', err\.message\)/, 'the sign-in error reaches the user');
+  assert.match(read('popup.html'), /id="signin-error"/);
+});

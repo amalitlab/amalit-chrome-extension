@@ -23,7 +23,7 @@ beforeEach(() => {
   tokenResponse = (requested) => ({ access_token: 'hdr_user_new', token_type: 'Bearer', scope: requested });
   globalThis.chrome = {
     storage: { local: {
-      get: async (k) => (typeof k === 'string' ? { [k]: store[k] } : Object.fromEntries(Object.keys(k).map((x) => [x, store[x]]))),
+      get: async (k) => Object.fromEntries([].concat(k).map((x) => [x, store[x]])),
       set: async (o) => { Object.assign(store, o); },
       remove: async (k) => { for (const x of [].concat(k)) delete store[x]; },
     } },

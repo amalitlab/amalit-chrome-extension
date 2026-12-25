@@ -289,6 +289,8 @@ function showView(name) {
   $('#detail').classList.add('hidden');
   $('#header-back').classList.add('hidden');
   $('#brand').classList.remove('hidden');
+  // The sign-in-again line and the last sign-in error belong to the signed-out view only; leaving it takes them away.
+  if (name !== 'signedout') { $('#reauth-note').classList.add('hidden'); setStatus('#signin-error', null); }
 }
 
 let currentTab = 'find';
@@ -1262,12 +1264,14 @@ async function onSignIn() {
   const btn = $('#btn-signin');
   btn.disabled = true;
   btn.textContent = 'Signing in…';
+  setStatus('#signin-error', null);
   try {
     await bg('signIn');
     await enterApp();
   } catch (err) {
     console.error(err);
     showView('signedout');
+    setStatus('#signin-error', 'err', err.message);
   } finally {
     btn.disabled = false;
     btn.textContent = 'Sign in to Hadron';

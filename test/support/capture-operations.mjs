@@ -10,7 +10,7 @@ const stubFetch = async (_url, init) => {
 };
 import { STORAGE_KEYS, OAUTH_SCOPE } from '../../lib/config.js';
 // A token whose recorded scope covers the one this build requests, so lib/api.js does not refuse it as stale (#30).
-const stubChrome = { storage: { local: { get: async (key) => ({ [key]: key === STORAGE_KEYS.tokenScope ? OAUTH_SCOPE : 'tok' }), set: async () => {}, remove: async () => {} } } };
+const stubChrome = { storage: { local: { get: async (keys) => Object.fromEntries([].concat(keys).map((key) => [key, key === STORAGE_KEYS.tokenScope ? OAUTH_SCOPE : 'tok'])), set: async () => {}, remove: async () => {} } } };
 
 /** Put the stubs in place for a test file. A script must not do this: use captureOperations(), which restores what it replaced. */
 export function installStubs() {

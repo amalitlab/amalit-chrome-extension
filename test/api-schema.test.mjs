@@ -84,3 +84,46 @@ test('runTask refuses early without a node reference, and runs without appRef (r
   assert.equal(sent[0].variables.appRef, null);
   assert.equal(sent[0].variables.nodeRef, 'hrn:node:acme.com:kb:tasks:summarize');
 });
+
+// amalit-chrome-extension#26: a list longer than one page is drained page by page, every page's variables valid against the schema.
+test('pagination: total > limit takes the next page at the right offset and returns every row', async () => {
+  const realFetch = globalThis.fetch;
+  const rows = (from, n) => Array.from({ length: n }, (_, i) => ({ id: `m${from + i}`, urn: `u${from + i}`, name: `n${from + i}` }));
+  sent.length = 0;
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    sent.push(body);
+    const { offset } = body.variables;
+    return new Response(JSON.stringify({ data: { memories: { items: offset === 0 ? rows(0, 200) : rows(200, 50), total: 250 } } }), { status: 200 });
+  };
+  try {
+    const all = await api.listMemories('org-1');
+    assert.equal(all.length, 250);
+    assert.equal(new Set(all.map((m) => m.id)).size, 250);
+    assert.deepEqual(sent.map((b) => [b.variables.limit, b.variables.offset]), [[200, 0], [200, 200]]);
+    for (const { query, variables } of sent) {
+      const doc = parse(query);
+      const op = doc.definitions.find((d) => d.kind === Kind.OPERATION_DEFINITION);
+      assert.deepEqual(validate(schema, doc).map((e) => e.message), []);
+      assert.deepEqual((getVariableValues(schema, op.variableDefinitions ?? [], variables).errors ?? []).map((e) => e.message), []);
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('pagination: a server that never stops saying more stops at the page cap, not forever', async () => {
+  const realFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return new Response(JSON.stringify({ data: { memories: { items: Array.from({ length: 200 }, (_, i) => ({ id: `${calls}-${i}` })), total: 1e9 } } }), { status: 200 });
+  };
+  try {
+    const all = await api.listMemories(null);
+    assert.equal(calls, 50);
+    assert.equal(all.length, 50 * 200);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

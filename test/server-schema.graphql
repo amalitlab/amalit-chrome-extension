@@ -1,6 +1,6 @@
-# Subset of the hadron-server GraphQL schema: only the operations lib/api.js sends, with every type they reach.
-# Source: amalit-server main 7423006b59a2f4879028770602d299953e1099f2 (typeDefs.ts of src/composition/api, modules/core, modules/auth, shared).
-# Refresh: see test/README.md. Descriptions are stripped; names, arguments and nullability are the server's.
+# Subset of the amalit-server GraphQL schema: only the operations lib/api.js sends, with every type they reach.
+# Source: amalit-server 7423006b59a2f4879028770602d299953e1099f2
+# Refresh: node scripts/refresh-server-schema.mjs (see test/README.md). Descriptions are stripped; names, arguments and nullability are the server's.
 
 type Query {
   organizations(filter: OrganizationFilter, limit: Int, offset: Int): OrganizationsPage!
@@ -26,22 +26,18 @@ type Organization {
   id: ID!
   name: String!
   urn: String!
-
-    policy: JSON
-
-    listedOnMarketplace: Boolean!
+  policy: JSON
+  listedOnMarketplace: Boolean!
   githubInstallationId: Int
   githubAppId: String
   hasGithubAppPrivateKey: Boolean!
-
-    members: [OrgMember!]!
+  members: [OrgMember!]!
   createdAt: DateTime!
   updatedAt: DateTime!
   agents: [Agent!]!
   apps: [App!]!
   exchangeConnections: [ExchangeConnection!]!
-
-    agentOrgGrants: [AgentOrgGrant!]!
+  agentOrgGrants: [AgentOrgGrant!]!
   memories: [Memory!]!
   subscriptions: [MemorySubscription!]!
 }
@@ -51,46 +47,33 @@ scalar JSON
 type OrgMember {
   id: ID!
   user: User!
-
-    role: Role
+  role: Role
   canInvite: Boolean!
   createdAt: DateTime!
 }
 
 type User {
-    organizationMemberships: [UserOrganizationMembership!]!
-
-    organizationMembershipsWithheld: Boolean!
-
-    sharedOrganizations(limit: Int, offset: Int): SharedOrganizationsPage
+  organizationMemberships: [UserOrganizationMembership!]!
+  organizationMembershipsWithheld: Boolean!
+  sharedOrganizations(limit: Int, offset: Int): SharedOrganizationsPage
   id: ID!
   handle: String
-
-    policy: JSON
-
-    urn: String
-
-    githubId: Int
-
-    githubUsername: String
-
-    googleId: String
-
-    appleId: String
-
-    identityProvider: String
+  policy: JSON
+  urn: String
+  githubId: Int
+  githubUsername: String
+  googleId: String
+  appleId: String
+  identityProvider: String
   externalId: String
   externalAppId: String
   linkedAt: DateTime
   name: String
   email: String
-
-    avatarUrl: String
-
-    roles: [Role!]!
+  avatarUrl: String
+  roles: [Role!]!
   maxReferrals: Int
-
-    appMemberships: [AppMember!]!
+  appMemberships: [AppMember!]!
 }
 
 type UserOrganizationMembership {
@@ -103,8 +86,7 @@ enum Role {
   ADMIN
   CONTRIBUTOR
   READER
-
-    BILLING
+  BILLING
 }
 
 type SharedOrganizationsPage {
@@ -123,103 +105,69 @@ scalar DateTime
 type AppMember {
   appId: ID!
   userId: ID!
-
-    app: App
+  app: App
   user: User!
   role: String!
-
-    isOrgExternal: Boolean!
+  isOrgExternal: Boolean!
   createdAt: DateTime!
   updatedAt: DateTime
 }
 
 type App {
-    chatTurnLimits: JSON
-
-    canDelete: Boolean
+  chatTurnLimits: JSON
+  canDelete: Boolean
   id: ID!
   name: String!
   urn: String!
-
-    portalUrl: String
-
-    availableMemberRoles: [String!]
-
-    selfJoin: AppSelfJoin
-
-    teamPausedAt: DateTime
-
-    sweepMode: SweepMode
-
-    teamDarkWindowSeconds: Int
-
-    viewerManages: Boolean!
-
-    viewerAppUserMemoryClasses: [MemoryClass!]!
-
-    properties: JSON
-
-    propertiesRevision: Int
-
-    chatbotAiConfigId: ID
-
-    defaultChannel: Channel
-
-    policy: JSON
+  portalUrl: String
+  availableMemberRoles: [String!]
+  selfJoin: AppSelfJoin
+  teamPausedAt: DateTime
+  sweepMode: SweepMode
+  teamDarkWindowSeconds: Int
+  viewerManages: Boolean!
+  viewerAppUserMemoryClasses: [MemoryClass!]!
+  properties: JSON
+  propertiesRevision: Int
+  chatbotAiConfigId: ID
+  defaultChannel: Channel
+  policy: JSON
   organizationId: String
-
-    ownerUserId: ID
-
-    organization: Organization
-
-    agentId: ID
+  ownerUserId: ID
+  organization: Organization
+  agentId: ID
   agent: Agent
-
-    installedAgentUrn: String
+  installedAgentUrn: String
   trainingMode: Boolean
   surfaces: [String!]
-
-    attachedMemories: [AppAttachedMemory!]
-
-    members: [AppMember!]
-
-    memberCount: Int
-
-    sharedMemory: Memory
+  attachedMemories: [AppAttachedMemory!]
+  members: [AppMember!]
+  memberCount: Int
+  sharedMemory: Memory
   appType: AppType!
   description: String
   agentTools: [String!]
-
-    aiProvider: String
-
-    aiModel: String
-
-    hasAiApiKey: Boolean
+  aiProvider: String
+  aiModel: String
+  hasAiApiKey: Boolean
   expiresAt: DateTime
   createUserPermission: CreateUserPermission
   identifyUserMethod: IdentifyUserMethod
   sessionTimeoutSeconds: Int
-
-    sessionDormancyDays: Int
-
-    agentSessionsExpire: Boolean
+  sessionDormancyDays: Int
+  agentSessionsExpire: Boolean
   anonymousTtlDays: Int
-
-    appAgents: [AppAgent!]
-
-    agents: [Agent!]
-
-    agentInstallation(agentRef: ID!): AgentInstallationStatus
-
-    keys: [AppKey!]!
+  appAgents: [AppAgent!]
+  agents: [Agent!]
+  agentInstallation(agentRef: ID!): AgentInstallationStatus
+  keys: [AppKey!]!
   createdAt: DateTime!
   updatedAt: DateTime
 }
 
 type AppSelfJoin {
   state: AppSelfJoinState!
-
-    role: String
+  role: String
 }
 
 enum AppSelfJoinState {
@@ -229,11 +177,9 @@ enum AppSelfJoinState {
 }
 
 enum SweepMode {
-    OFF
-
-    OBSERVE
-
-    APPLY
+  OFF
+  OBSERVE
+  APPLY
 }
 
 enum MemoryClass {
@@ -241,55 +187,40 @@ enum MemoryClass {
   app
   knowledge
   personal
-
-    group
-
-    private
+  group
+  private
 }
 
 type Channel {
   id: ID!
-
-    memoryId: ID!
-
-    memory: Memory
-
-    loc: String!
+  memoryId: ID!
+  memory: Memory
+  loc: String!
   name: String!
   kind: ChannelKind!
   description: String
-
-    chatRootNodeId: ID!
-
-    chatRootUrn: String
-
-    lastSeq: Int!
-
-    incarnation: Int!
+  chatRootNodeId: ID!
+  chatRootUrn: String
+  lastSeq: Int!
+  incarnation: Int!
   lastMessageAt: DateTime
   createdAt: DateTime!
   updatedAt: DateTime
 }
 
 type Memory {
-    canDelete: Boolean
+  canDelete: Boolean
   id: ID!
   organizationId: String
-
-    ownerUserId: ID
-
-    organization: Organization
-
-    urn: String!
-
-    portalUrl: String
+  ownerUserId: ID
+  organization: Organization
+  urn: String!
+  portalUrl: String
   name: String!
   shortDescription: String
   description: String
-
-    data: JSON
-
-    schema: JSON
+  data: JSON
+  schema: JSON
   tags: [String!]!
   license: String
   category0: String
@@ -301,73 +232,48 @@ type Memory {
   source: String
   readBranch: String
   writeBranch: String
-
-    visibility: MemoryVisibility
-
-    listedOnMarketplace: Boolean!
-
-    class: MemoryClass!
-
-    shareable: Boolean!
-
-    acceptsUploads: Boolean!
-
-    userId: ID
+  visibility: MemoryVisibility
+  listedOnMarketplace: Boolean!
+  class: MemoryClass!
+  shareable: Boolean!
+  acceptsUploads: Boolean!
+  userId: ID
   isEncrypted: Boolean!
   vectorIndexEnabled: Boolean!
   embeddingSource: EmbeddingSource!
-
-    vectorIndex: MemoryVectorIndex
-
-    chunkTokens: Int
-
-    chunkOverlap: Int
-
-    forceFixedSize: Boolean!
-
-    maxRevCount: Int!
-
-    effectiveMaxRevCount: Int!
-
-    canWrite: Boolean
-
-    vectorIndexEncryptedAckAt: DateTime
+  vectorIndex: MemoryVectorIndex
+  chunkTokens: Int
+  chunkOverlap: Int
+  forceFixedSize: Boolean!
+  maxRevCount: Int!
+  effectiveMaxRevCount: Int!
+  canWrite: Boolean
+  vectorIndexEncryptedAckAt: DateTime
   userMemoryOfAgentId: String
   anonymousExpiresAt: DateTime
-
-    appId: ID
+  appId: ID
   syncStatus: SyncStatus!
   syncError: String
-
-    lastSyncReport: String
+  lastSyncReport: String
   pendingEdgeCount: Int!
   lastSyncedAt: DateTime
   createdAt: DateTime!
   updatedAt: DateTime!
   subscriptions: [MemorySubscription!]!
-
-    shares: [MemoryShare!]!
-
-    canSeeShares: Boolean!
-
-    myShare: MemoryShare
-
-    members: [MemoryMember!]!
-
-    config: MemoryConfig
-
-    app: App
-
-    agent: Agent
-
-    appLinksPage(limit: Int, offset: Int): MemoryAppLinksPage
+  shares: [MemoryShare!]!
+  canSeeShares: Boolean!
+  myShare: MemoryShare
+  members: [MemoryMember!]!
+  config: MemoryConfig
+  app: App
+  agent: Agent
+  appLinksPage(limit: Int, offset: Int): MemoryAppLinksPage
 }
 
 enum MemoryVisibility {
   PUBLIC
   ORGANIZATION
-
-    GROUP
+  GROUP
 }
 
 enum EmbeddingSource {
@@ -377,15 +283,11 @@ enum EmbeddingSource {
 }
 
 type MemoryVectorIndex {
-    indexed: Int!
-
-    waiting: Int!
-
-    failed: Int!
-
-    lastError: String
-
-    lastErrorAt: DateTime
+  indexed: Int!
+  waiting: Int!
+  failed: Int!
+  lastError: String
+  lastErrorAt: DateTime
 }
 
 enum SyncStatus {
@@ -398,27 +300,21 @@ enum SyncStatus {
 type MemorySubscription {
   id: ID!
   memory: Memory!
-
-    organization: Organization
+  organization: Organization
   role: Role!
   activated: Boolean!
   createdAt: DateTime!
 }
 
 type MemoryShare {
-    memory: Memory
-
-    grantee: User!
-
-    grantor: User!
+  memory: Memory
+  grantee: User!
+  grantor: User!
   role: MemoryShareRole!
-
-    endsAt: DateTime
-
-    ended: Boolean!
+  endsAt: DateTime
+  ended: Boolean!
   createdAt: DateTime!
-
-    createdBy: String
+  createdBy: String
   updatedAt: DateTime
   updatedBy: String
 }
@@ -429,7 +325,7 @@ enum MemoryShareRole {
 }
 
 type MemoryMember {
-    memory: Memory
+  memory: Memory
   user: User!
   role: MemoryMemberRole!
   createdAt: DateTime!
@@ -445,12 +341,10 @@ enum MemoryMemberRole {
 }
 
 type MemoryConfig {
-    id: ID
+  id: ID
   memoryId: ID!
-
-    rules: [NodeRoleRule!]!
-
-    defaultSkips: [MemoryConfigDefaultSkip!]!
+  rules: [NodeRoleRule!]!
+  defaultSkips: [MemoryConfigDefaultSkip!]!
   createdAt: DateTime
   createdBy: ID
   updatedAt: DateTime
@@ -458,31 +352,25 @@ type MemoryConfig {
 }
 
 type NodeRoleRule {
-    id: ID!
-
-    role: String!
+  id: ID!
+  role: String!
   authorTask: String
   authorTaskId: ID
   authorTaskState: NodeRoleRuleRefState!
   validationTask: String
   validationTaskId: ID
   validationTaskState: NodeRoleRuleRefState!
-
-    descriptionNode: String
+  descriptionNode: String
   descriptionNodeId: ID
   descriptionNodeState: NodeRoleRuleRefState!
-
-    strictSubRoles: Boolean!
+  strictSubRoles: Boolean!
   writers: NodeRoleWriters!
   validateBy: ContentValidator
   enabled: Boolean!
-
-    locked: Boolean!
-
-    sourceTemplateId: ID
+  locked: Boolean!
+  sourceTemplateId: ID
   sourceTemplate: NodeRoleRuleSourceTemplate
-
-    revision: Int!
+  revision: Int!
   createdAt: DateTime!
   createdBy: ID
   updatedAt: DateTime
@@ -497,11 +385,9 @@ enum NodeRoleRuleRefState {
 }
 
 enum NodeRoleWriters {
-    ALL
-
-    OWNER
-
-    ADMIN
+  ALL
+  OWNER
+  ADMIN
 }
 
 enum ContentValidator {
@@ -512,16 +398,13 @@ enum ContentValidator {
 type NodeRoleRuleSourceTemplate {
   id: ID!
   name: String!
-
-    deleted: Boolean!
+  deleted: Boolean!
 }
 
 type MemoryConfigDefaultSkip {
   role: String!
-
-    field: String!
-
-    reason: String!
+  field: String!
+  reason: String!
   sourceTemplate: NodeRoleRuleSourceTemplate
   ref: String
   refState: NodeRoleRuleRefState!
@@ -529,100 +412,67 @@ type MemoryConfigDefaultSkip {
 }
 
 type Agent {
-    chatTurnLimits: JSON
+  chatTurnLimits: JSON
   id: ID!
   organizationId: String
-
-    ownerUserId: ID
+  ownerUserId: ID
   urn: String!
-
-    portalUrl: String
+  portalUrl: String
   name: String!
   description: String
-
-    bootPromptRef: String
-
-    bootPromptTargetDeleted: Boolean
-
-    bootPromptServe: BootPromptServeOutcome
+  bootPromptRef: String
+  bootPromptTargetDeleted: Boolean
+  bootPromptServe: BootPromptServeOutcome
   systemMemoryId: String
   visibility: AgentVisibility!
-
-    listedOnMarketplace: Boolean!
-
-    usesTasks: Boolean!
-
-    resetContextAfterTask: Boolean!
-
-    mayEditAnyTask: Boolean!
-
-    lifecycle: AgentLifecycle!
-
-    contextCap: Int
-
-    openTaskLimit: Int!
-
-    waitingTaskWeight: Float!
-
-    weightExpression: String
-
-    defaultChatHome: ChatHome
+  listedOnMarketplace: Boolean!
+  usesTasks: Boolean!
+  resetContextAfterTask: Boolean!
+  mayEditAnyTask: Boolean!
+  lifecycle: AgentLifecycle!
+  contextCap: Int
+  openTaskLimit: Int!
+  waitingTaskWeight: Float!
+  weightExpression: String
+  defaultChatHome: ChatHome
   type: AgentType!
   surfaces: [String!]!
-
-    personaRole: String
-
-    extendsAgentId: ID
-
-    extendedBy(first: Int = 20, after: String): AgentExtensionPage!
-
-    offerReadiness: AgentOfferReadiness
-
-    clonedFromAgentRef: String
-
-    tasksIndexRef: ID
-
-    processesIndexRef: ID
+  personaRole: String
+  extendsAgentId: ID
+  extendedBy(first: Int = 20, after: String): AgentExtensionPage!
+  offerReadiness: AgentOfferReadiness
+  clonedFromAgentRef: String
+  tasksIndexRef: ID
+  processesIndexRef: ID
   aiProvider: String
   aiModel: String
   hasAiApiKey: Boolean!
   aiApiKeyPreview: String
   properties: JSON
   memoryItems: [AgentMemoryItem!]!
-
-    installationPolicy: InstallationPolicy!
-
-    registerDefaults: RegisterDefaults!
+  installationPolicy: InstallationPolicy!
+  registerDefaults: RegisterDefaults!
   imports: [AgentImport!]!
   importedBy: [AgentImport!]!
-
-    apps: [App!]!
-
-    appAgents: [AppAgent!]!
-
-    appCount: Int!
-
-    orgGrants: [AgentOrgGrant!]!
+  apps: [App!]!
+  appAgents: [AppAgent!]!
+  appCount: Int!
+  orgGrants: [AgentOrgGrant!]!
   createdAt: DateTime!
-
-    tickerTemplates: [AgentTickerTemplate!]!
-
-    viewerMayEditTickerTemplates: Boolean
+  tickerTemplates: [AgentTickerTemplate!]!
+  viewerMayEditTickerTemplates: Boolean
 }
 
 type BootPromptServeOutcome {
-    served: BootPromptServeDecision
-
-    refusal: BootPromptServeRefusal
+  served: BootPromptServeDecision
+  refusal: BootPromptServeRefusal
 }
 
 type BootPromptServeDecision {
   pointerLevel: ServedPromptPointerLevel!
   compiledNodeId: ID!
-
-    servedRevSeq: Int!
-
-    provenanceRevSeq: Int!
+  servedRevSeq: Int!
+  provenanceRevSeq: Int!
   compiledContentHash: String!
 }
 
@@ -647,17 +497,14 @@ enum AgentVisibility {
 }
 
 enum AgentLifecycle {
-    LONG_LIVED
-
-    SHORT_LIVED
+  LONG_LIVED
+  SHORT_LIVED
 }
 
 enum ChatHome {
-    APP_SHARED
-
-    PERSONAL
-
-    PRIVATE
+  APP_SHARED
+  PERSONAL
+  PRIVATE
 }
 
 enum AgentType {
@@ -667,15 +514,13 @@ enum AgentType {
 
 type AgentExtensionPage {
   items: [Agent!]!
-
-    endCursor: String
+  endCursor: String
   hasMore: Boolean!
 }
 
 type AgentOfferReadiness {
   ready: Boolean!
-
-    reasons: [AgentOfferReason!]!
+  reasons: [AgentOfferReason!]!
 }
 
 type AgentOfferReason {
@@ -703,13 +548,12 @@ type AgentMemoryItem {
   id: ID!
   memory: Memory!
   role: String!
-
-    retrieval: Boolean!
+  retrieval: Boolean!
   createdAt: DateTime!
 }
 
 type InstallationPolicy {
-    maxMembers: String!
+  maxMembers: String!
   memberRoles: [String!]!
 }
 
@@ -720,33 +564,23 @@ type RegisterDefaults {
 type AgentImport {
   parentAgentId: ID!
   importedAgentId: ID!
-
-    parentAgent: Agent
-
-    importedAgent: Agent
+  parentAgent: Agent
+  importedAgent: Agent
   position: Int!
   required: Boolean!
   createdAt: DateTime!
 }
 
 type AppAgent {
-    app: App
-
-    agent: Agent
-
-    bootPromptRef: String
-
-    bootPromptTargetDeleted: Boolean
-
-    bootPromptServe: BootPromptServeOutcome
-
-    installMethod: InstallMethod
-
-    importer: Agent
-
-    createdAt: DateTime!
-
-    createdBy: String
+  app: App
+  agent: Agent
+  bootPromptRef: String
+  bootPromptTargetDeleted: Boolean
+  bootPromptServe: BootPromptServeOutcome
+  installMethod: InstallMethod
+  importer: Agent
+  createdAt: DateTime!
+  createdBy: String
   updatedAt: DateTime
   updatedBy: String
 }
@@ -759,10 +593,8 @@ enum InstallMethod {
 type AgentOrgGrant {
   orgId: ID!
   agentId: ID!
-
-    organization: Organization
-
-    agent: Agent
+  organization: Organization
+  agent: Agent
   activatedAt: DateTime
   expiresAt: DateTime
   revokedAt: DateTime
@@ -772,21 +604,17 @@ type AgentOrgGrant {
 }
 
 type AgentTickerTemplate {
-    tickCode: String!
+  tickCode: String!
   id: ID!
   agent: Agent!
-
-    revision: Int!
-
-    shapeVersion: Int!
+  revision: Int!
+  shapeVersion: Int!
   name: String!
   cadenceSeconds: Int!
-
-    quietHours: JSON
+  quietHours: JSON
   relevance: TickerRelevance!
   reasons: [TickerReason!]!
-
-    alarmReasons: [String!]!
+  alarmReasons: [String!]!
   createdAt: DateTime!
   updatedAt: DateTime
 }
@@ -797,11 +625,9 @@ enum TickerRelevance {
 }
 
 enum TickerReason {
-    READ_TEAM_CHANNEL
-
-    EVERY_TICK
-
-    LIVE_CHECK
+  READ_TEAM_CHANNEL
+  EVERY_TICK
+  LIVE_CHECK
 }
 
 type MemoryAppLinksPage {
@@ -810,15 +636,12 @@ type MemoryAppLinksPage {
 }
 
 type MemoryAppLink {
-    linkHandle: String!
-
-    app: App
-
-    attachedById: ID
+  linkHandle: String!
+  app: App
+  attachedById: ID
   attachedByHandle: String
   createdAt: DateTime!
-
-    active: Boolean!
+  active: Boolean!
 }
 
 enum ChannelKind {
@@ -827,12 +650,10 @@ enum ChannelKind {
 
 type AppAttachedMemory {
   memory: Memory!
-
-    attachedById: ID
+  attachedById: ID
   attachedByHandle: String
   createdAt: DateTime!
-
-    active: Boolean!
+  active: Boolean!
 }
 
 enum AppType {
@@ -856,9 +677,8 @@ enum IdentifyUserMethod {
 }
 
 type AgentInstallationStatus {
-    usable: Boolean!
-
-    reason: AgentInstallationUnusableReason
+  usable: Boolean!
+  reason: AgentInstallationUnusableReason
 }
 
 enum AgentInstallationUnusableReason {
@@ -873,45 +693,34 @@ enum AgentInstallationUnusableReason {
 
 type AppKey {
   id: ID!
-
-    urn: String!
+  urn: String!
   appId: String!
   keyPreview: String!
   label: String
   createdAt: DateTime!
   lastUsedAt: DateTime
   revokedAt: DateTime
-
-    scopes: [AppKeyScope!]!
-
-    hostUses(first: Int): [HostKeyUse!]!
-
-    hostUsesPage(limit: Int, offset: Int): HostKeyUsePage!
+  scopes: [AppKeyScope!]!
+  hostUses(first: Int): [HostKeyUse!]!
+  hostUsesPage(limit: Int, offset: Int): HostKeyUsePage!
 }
 
 type AppKeyScope {
   scope: String!
   grantedAt: DateTime!
   grantedBy: ID!
-
-    hostId: String
+  hostId: String
 }
 
 type HostKeyUse {
   id: ID!
   hostId: String!
-
-    action: String!
-
-    actions: [String!]!
-
-    operationId: ID
-
-    operationIds: [ID!]!
-
-    count: Int
-
-    refusedCode: String
+  action: String!
+  actions: [String!]!
+  operationId: ID
+  operationIds: [ID!]!
+  count: Int
+  refusedCode: String
   usedAt: DateTime!
 }
 
@@ -927,8 +736,7 @@ type ExchangeConnection {
   userId: String!
   mailboxEmail: String!
   displayName: String
-
-    provider: String!
+  provider: String!
   syncEnabled: Boolean!
   syncStatus: SyncStatus!
   lastSyncAt: DateTime
@@ -938,7 +746,7 @@ type ExchangeConnection {
 }
 
 input OrganizationFilter {
-    memberOnly: Boolean
+  memberOnly: Boolean
 }
 
 type MemoriesPage {
@@ -947,13 +755,10 @@ type MemoriesPage {
 }
 
 input MemoryFilter {
-    memoryClasses: [MemoryClass!]
-
-    visibility: MemoryVisibility
-
-    sharedWithMe: Boolean
-
-    ownedByMe: Boolean
+  memoryClasses: [MemoryClass!]
+  visibility: MemoryVisibility
+  sharedWithMe: Boolean
+  ownedByMe: Boolean
 }
 
 type AppsPage {
@@ -962,18 +767,15 @@ type AppsPage {
 }
 
 input AppFilter {
-    ownedByMe: Boolean
-
-    agentRef: ID
+  ownedByMe: Boolean
+  agentRef: ID
 }
 
 type GlobalSearchResult {
-    scope: SearchScopeInfo
+  scope: SearchScopeInfo
   hits: [GlobalSearchHit!]!
-
-    total: Int!
-
-    degraded: [String!]!
+  total: Int!
+  degraded: [String!]!
 }
 
 type SearchScopeInfo {
@@ -988,16 +790,14 @@ type SearchScopeInfo {
 type GlobalSearchHit {
   entityType: SearchEntityType!
   id: ID!
-
-    urn: String
+  urn: String
   name: String
   description: String
   matchedField: SearchField!
   score: Float!
   memoryId: ID
   organizationId: ID
-
-    handle: String
+  handle: String
 }
 
 enum SearchEntityType {
@@ -1008,8 +808,7 @@ enum SearchEntityType {
   app
   aiServiceConfig
   user
-
-    agentTask
+  agentTask
 }
 
 enum SearchField {
@@ -1024,15 +823,11 @@ type FindNodesResult {
   hits: [NodeHit!]!
   passages: [Passage!]!
   total: Int
-
-    hasMore: Boolean
+  hasMore: Boolean
   reason: String
-
-    degraded: String
-
-    encryptedLeftOut: [String!]
-
-    scope: SearchScopeInfo
+  degraded: String
+  encryptedLeftOut: [String!]
+  scope: SearchScopeInfo
 }
 
 type NodeHit {
@@ -1042,114 +837,70 @@ type NodeHit {
 }
 
 type Node {
-    deletedAt: DateTime
+  deletedAt: DateTime
   id: ID!
-
-    moveLinkWarnings: [NodeMoveLinkWarning!]
-
-    moveEdgeUrnChanges: [NodeMoveEdgeUrnChange!]
-
-    revision: Int!
-
-    edgeSetSeq: Int
-
-    storedBytes: Int
-
-    revisionBytes: String
-
-    authorship: NodeAuthorship
-
-    updatedUsing: NodeUpdatedUsing
-
-    contentValidation: NodeContentValidationStatus!
-
-    validationTasks: NodeValidationTaskSet
-
-    approvalStatus: NodeApprovalStatus!
-
-    signatureStatus: NodeSignatureStatus!
-
-    signingRequests(state: SigningRequestState, first: Int = 20): [SigningRequest!]! @deprecated(reason: "Use signingRequestsPage for hasMore and nextCursor.")
-
-    signingRequestsPage(state: SigningRequestState, first: Int = 20, after: String, offset: Int): SigningRequestsPage!
-
-    createdByWorker: ActorRef
-
-    createdByAgent: ActorRef
-
-    updatedByWorker: ActorRef
-
-    updatedByAgent: ActorRef
-
-    updatedByUser: NodeRevisionEditor
-
-    createdByUser: NodeRevisionEditor
-
-    commentSummary: CommentSummary!
-
-    asComment: Comment
+  moveLinkWarnings: [NodeMoveLinkWarning!]
+  moveEdgeUrnChanges: [NodeMoveEdgeUrnChange!]
+  revision: Int!
+  edgeSetSeq: Int
+  storedBytes: Int
+  revisionBytes: String
+  authorship: NodeAuthorship
+  updatedUsing: NodeUpdatedUsing
+  contentValidation: NodeContentValidationStatus!
+  validationTasks: NodeValidationTaskSet
+  approvalStatus: NodeApprovalStatus!
+  signatureStatus: NodeSignatureStatus!
+  signingRequests(state: SigningRequestState, first: Int = 20): [SigningRequest!]! @deprecated(reason: "Use signingRequestsPage for hasMore and nextCursor.")
+  signingRequestsPage(state: SigningRequestState, first: Int = 20, after: String, offset: Int): SigningRequestsPage!
+  createdByWorker: ActorRef
+  createdByAgent: ActorRef
+  updatedByWorker: ActorRef
+  updatedByAgent: ActorRef
+  updatedByUser: NodeRevisionEditor
+  createdByUser: NodeRevisionEditor
+  commentSummary: CommentSummary!
+  asComment: Comment
   memoryId: String!
-
-    nodeType: String!
-
-    objectType: String
+  nodeType: String!
+  objectType: String
   loc: String!
-
-    urn: String!
-
-    portalUrl: String
-
-    inheritedFrom: InheritedFrom
-
-    isPlaceholder: Boolean!
+  urn: String!
+  portalUrl: String
+  inheritedFrom: InheritedFrom
+  isPlaceholder: Boolean!
   isLink: Boolean!
   name: String!
   alias: String
   description: String
-
-    abstract: String
-
-    abstractOriginHash: String
-
-    embeddingPendingAt: DateTime
-
-    embeddingFailedAt: DateTime
-
-    embeddingError: String
-
-    embeddingAttempts: Int!
-
-    indexTruncated: IndexTruncated
-
-    content(raw: Boolean): String
+  abstract: String
+  abstractOriginHash: String
+  embeddingPendingAt: DateTime
+  embeddingFailedAt: DateTime
+  embeddingError: String
+  embeddingAttempts: Int!
+  indexTruncated: IndexTruncated
+  content(raw: Boolean): String
   tokens: Int
   tags: [String!]!
   properties: JSON
   data: JSON
   seq: Int
   ownerRepo: String
-
-    isRunnable: Boolean
-
-    role: String
+  isRunnable: Boolean
+  role: String
   llmModel: String
   aiAgent: String
   createdAt: DateTime!
   updatedAt: DateTime!
-
-    memory: Memory
+  memory: Memory
   outgoingEdges: [Edge!]!
   incomingEdges: [Edge!]!
-
-    asset: Asset
-
-    lintWarnings(first: Int = 50, after: String): LintWarningPage
-
-    specLint: [SpecLintFinding!]
-
-    eventCodeUrn: String
-
-    actionUrn: String @deprecated(reason: "Use eventCodeUrn: the same value. The hrn:action type word was renamed to hrn:eventcode (#3669).")
+  asset: Asset
+  lintWarnings(first: Int = 50, after: String): LintWarningPage
+  specLint: [SpecLintFinding!]
+  eventCodeUrn: String
+  actionUrn: String @deprecated(reason: "Use eventCodeUrn: the same value. The hrn:action type word was renamed to hrn:eventcode (#3669).")
 }
 
 type NodeMoveLinkWarning {
@@ -1157,8 +908,7 @@ type NodeMoveLinkWarning {
   nodeLoc: String!
   raw: String!
   target: String!
-
-    status: NodeMoveLinkStatus!
+  status: NodeMoveLinkStatus!
 }
 
 enum NodeMoveLinkStatus {
@@ -1169,10 +919,8 @@ enum NodeMoveLinkStatus {
 
 type NodeMoveEdgeUrnChange {
   edgeId: ID!
-
-    previousUrn: String!
-
-    urn: String!
+  previousUrn: String!
+  urn: String!
 }
 
 type NodeAuthorship {
@@ -1194,9 +942,8 @@ type NodeRevisionEditor {
 }
 
 type NodeUpdatedUsing {
-    taskRef: String
-
-    taskRevision: Int
+  taskRef: String
+  taskRevision: Int
   reason: String
 }
 
@@ -1219,8 +966,7 @@ type NodeContentValidationReport {
   validationTaskRevision: Int
   outcome: NodeContentValidationOutcome!
   reportedAt: DateTime!
-
-    authorCheck: NodeContentValidationAuthorCheck
+  authorCheck: NodeContentValidationAuthorCheck
 }
 
 enum NodeContentValidationOutcome {
@@ -1249,69 +995,51 @@ enum NodeValidationTaskSetState {
 type NodeValidationTaskEntry {
   broken: Boolean!
   taskId: ID
-
-    taskRef: String
-
-    revision: Int
+  taskRef: String
+  revision: Int
 }
 
 type NodeApprovalStatus {
   state: NodeApprovalState!
-
-    approval: NodeApproval
+  approval: NodeApproval
 }
 
 enum NodeApprovalState {
-    NOT_APPLICABLE
-
-    NOT_APPROVED
-
-    APPROVED
-
-    SUPERSEDED
+  NOT_APPLICABLE
+  NOT_APPROVED
+  APPROVED
+  SUPERSEDED
 }
 
 type NodeApproval {
-    revision: Int!
-
-    approvedBy: NodeRevisionEditor
-
-    approvedByInfo: String
+  revision: Int!
+  approvedBy: NodeRevisionEditor
+  approvedByInfo: String
   approvedAt: DateTime!
-
-    hash: String!
+  hash: String!
 }
 
 type NodeSignatureStatus {
-    state: SignatureState
-
-    signatures: [NodeSignature!]!
-
-    integrityProblems: Int!
+  state: SignatureState
+  signatures: [NodeSignature!]!
+  integrityProblems: Int!
 }
 
 enum SignatureState {
-    CURRENT
-
-    EARLIER
-
-    PENDING
-
-    CANCELLED
-
-    NOT_APPLICABLE
-
-    ENDED_ENCRYPTED_MEMORY
+  CURRENT
+  EARLIER
+  PENDING
+  CANCELLED
+  NOT_APPLICABLE
+  ENDED_ENCRYPTED_MEMORY
 }
 
 type NodeSignature {
   id: ID!
   signer: NodeRevisionEditor
   passkeyLabel: String!
-
-    passkeyRevokedAt: DateTime
-
-    revision: Int!
+  passkeyRevokedAt: DateTime
+  revision: Int!
   verifiedAt: DateTime!
   signingRequestId: ID!
   payloadVersion: String!
@@ -1319,50 +1047,35 @@ type NodeSignature {
 }
 
 type SigningRequest {
-    id: ID!
+  id: ID!
   nodeId: ID!
   nodeUrn: String
-
-    revision: Int!
-
-    approvalHash: String!
-
-    payloadVersion: String!
-
-    state: SigningRequestState!
-
-    namedSigner: NodeRevisionEditor
+  revision: Int!
+  approvalHash: String!
+  payloadVersion: String!
+  state: SigningRequestState!
+  namedSigner: NodeRevisionEditor
   requestedBy: SigningRequester!
   createdAt: DateTime!
   expiresAt: DateTime!
-
-    endedAt: DateTime
-
-    signature: NodeSignature
-
-    ceremonyUrl: String!
+  endedAt: DateTime
+  signature: NodeSignature
+  ceremonyUrl: String!
 }
 
 enum SigningRequestState {
   OPEN
-
-    COMPLETED
-
-    DECLINED
-
-    EXPIRED
-
-    STALE
-
-    WITHDRAWN
+  COMPLETED
+  DECLINED
+  EXPIRED
+  STALE
+  WITHDRAWN
 }
 
 type SigningRequester {
   userId: ID
-
-    appId: ID
-
-    workerId: ID
+  appId: ID
+  workerId: ID
   sessionId: ID
 }
 
@@ -1376,64 +1089,44 @@ type SigningRequestsPage {
 type ActorRef {
   id: ID!
   name: String!
-
-    handle: String
-
-    urn: String
+  handle: String
+  urn: String
 }
 
 type CommentSummary {
-    oldestOpenThreadAt: DateTime
+  oldestOpenThreadAt: DateTime
   openThreads: Int!
   resolvedThreads: Int!
-
-    comments: Int!
-
-    viewerOpenThreadId: ID
+  comments: Int!
+  viewerOpenThreadId: ID
 }
 
 type Comment {
   id: ID!
   urn: String!
-
-    portalUrl: String
+  portalUrl: String
   target: CommentTargetRef!
-
-    threadRootId: ID
+  threadRootId: ID
   isTopLevel: Boolean!
-
-    anchorRevision: Int!
-
-    anchorApprovalHash: String
-
-    anchorIsCurrent: Boolean!
-
-    quote: String
-
-    body: String
-
-    state: CommentThreadState
-
-    deleted: Boolean!
+  anchorRevision: Int!
+  anchorApprovalHash: String
+  anchorIsCurrent: Boolean!
+  quote: String
+  body: String
+  state: CommentThreadState
+  deleted: Boolean!
   deletedAt: DateTime
-
-    deletedBy: CommentActorRef
+  deletedBy: CommentActorRef
   resolvedAt: DateTime
   resolvedBy: CommentActorRef
   author: CommentAuthor!
-
-    viewerIsAuthor: Boolean!
-
-    provenanceUser: CommentActorRef
+  viewerIsAuthor: Boolean!
+  provenanceUser: CommentActorRef
   createdAt: DateTime!
-
-    updatedAt: DateTime
-
-    editedAt: DateTime
-
-    editedBy: CommentActorRef
-
-    revSeq: Int!
+  updatedAt: DateTime
+  editedAt: DateTime
+  editedBy: CommentActorRef
+  revSeq: Int!
 }
 
 type CommentTargetRef {
@@ -1441,8 +1134,7 @@ type CommentTargetRef {
   urn: String!
   name: String!
   nodeType: String!
-
-    revSeq: Int!
+  revSeq: Int!
 }
 
 enum CommentThreadState {
@@ -1453,87 +1145,59 @@ enum CommentThreadState {
 type CommentActorRef {
   id: ID!
   name: String
-
-    handle: String
-
-    urn: String
+  handle: String
+  urn: String
 }
 
 type CommentAuthor {
   kind: CommentAuthorKind!
-
-    worker: CommentActorRef
-
-    user: CommentActorRef
-
-    agent: CommentActorRef
-
-    app: CommentActorRef
+  worker: CommentActorRef
+  user: CommentActorRef
+  agent: CommentActorRef
+  app: CommentActorRef
 }
 
 enum CommentAuthorKind {
-    WORKER
-
-    USER
-
-    USER_AGENT
-
-    APP
+  WORKER
+  USER
+  USER_AGENT
+  APP
 }
 
 type InheritedFrom {
   agentId: ID!
-
-    agentUrn: String!
+  agentUrn: String!
 }
 
 type IndexTruncated {
-    omittedChunks: Int!
+  omittedChunks: Int!
 }
 
 type Edge {
   id: ID!
-
-    source: Node
-
-    target: Node
-
-    urn: String!
-
-    loc: String!
-
-    name: String
-
-    description: String
-
-    isRunnable: Boolean
-
-    condition: JSON
-
-    priority: Int!
-
-    type: String!
+  source: Node
+  target: Node
+  urn: String!
+  loc: String!
+  name: String
+  description: String
+  isRunnable: Boolean
+  condition: JSON
+  priority: Int!
+  type: String!
   data: JSON
-
-    governedKind: EdgeGovernedKind
-
-    createdAt: DateTime!
-
-    updatedAt: DateTime
-
-    createdByUser: NodeRevisionEditor
-
-    updatedByUser: NodeRevisionEditor
-
-    sourceEdgeSetSeq: Int
+  governedKind: EdgeGovernedKind
+  createdAt: DateTime!
+  updatedAt: DateTime
+  createdByUser: NodeRevisionEditor
+  updatedByUser: NodeRevisionEditor
+  sourceEdgeSetSeq: Int
 }
 
 enum EdgeGovernedKind {
-    INCLUDE
-
-    COMMENT_ANCHOR
-
-    COMMENT_REPLY
+  INCLUDE
+  COMMENT_ANCHOR
+  COMMENT_REPLY
 }
 
 type Asset {
@@ -1543,23 +1207,16 @@ type Asset {
   mimeType: String!
   sizeBytes: Int!
   scanStatus: AssetScanStatus!
-
-    scanSignature: String
+  scanSignature: String
   description: String
   uploadedAt: DateTime!
-
-    uploadedBy: ID
+  uploadedBy: ID
   deletedAt: DateTime
-
-    urn: String!
-
-    publicUrl: String
-
-    publicLinkEnabled: Boolean!
-
-    canManagePublicLink: Boolean!
-
-    publicLinkAvailable: Boolean!
+  urn: String!
+  publicUrl: String
+  publicLinkEnabled: Boolean!
+  canManagePublicLink: Boolean!
+  publicLinkAvailable: Boolean!
 }
 
 enum AssetScanStatus {
@@ -1570,68 +1227,47 @@ enum AssetScanStatus {
 
 type LintWarningPage {
   items: [LintWarning!]!
-
-    total: Int!
-
-    nextCursor: String
+  total: Int!
+  nextCursor: String
 }
 
 type LintWarning {
   kind: LintKind!
-
-    position: Int!
+  position: Int!
   text: String!
-
-    targetUrn: String
-
-    pinnedRevision: Int
-
-    newerRevision: Int
-
-    overriddenNodeLoc: String
-
-    workerField: String
+  targetUrn: String
+  pinnedRevision: Int
+  newerRevision: Int
+  overriddenNodeLoc: String
+  workerField: String
 }
 
 enum LintKind {
-    RECOMPILE_AVAILABLE
-
-    POLICY_OVERRIDE
-
-    RETIRED_TARGET
-
-    NO_QUALIFYING_REVISION
-
-    PINNED_NEWER_APPROVED
-
-    SIGNING_NOT_CHECKED
-
-    BROKEN_INCLUDE
-
-    WORKER_LINK_MISSING
+  RECOMPILE_AVAILABLE
+  POLICY_OVERRIDE
+  RETIRED_TARGET
+  NO_QUALIFYING_REVISION
+  PINNED_NEWER_APPROVED
+  SIGNING_NOT_CHECKED
+  BROKEN_INCLUDE
+  WORKER_LINK_MISSING
 }
 
 type SpecLintFinding {
-    citation: String!
+  citation: String!
   rule: SpecLintRule!
   severity: SpecLintSeverity!
   message: String!
-
-    sentence: String
-
-    line: Int
+  sentence: String
+  line: Int
 }
 
 enum SpecLintRule {
-    RULE_WHY_MISSING
-
-    RULE_WHY_EMPTY
-
-    BODY_END_UNTERMINATED
-
-    BODY_END_NOT_CHECKED
-
-    LIMIT_WITHOUT_REASON
+  RULE_WHY_MISSING
+  RULE_WHY_EMPTY
+  BODY_END_UNTERMINATED
+  BODY_END_NOT_CHECKED
+  LIMIT_WITHOUT_REASON
 }
 
 enum SpecLintSeverity {
@@ -1654,8 +1290,7 @@ type Passage {
   chunkIndex: Int!
   charStart: Int!
   charEnd: Int!
-
-    text: String
+  text: String
   score: Float!
 }
 
@@ -1667,60 +1302,41 @@ enum FindNodesMode {
 }
 
 input NodeFilter {
-    memoryRefs: [ID!]
-
-    memoryClasses: [MemoryClass!]
-
-    nodeType: String
-
-    nodeTypes: [String!]
-
-    allNodeTypes: Boolean
-
-    contentScope: NodeContentScope
-
-    objectType: String
+  memoryRefs: [ID!]
+  memoryClasses: [MemoryClass!]
+  nodeType: String
+  nodeTypes: [String!]
+  allNodeTypes: Boolean
+  contentScope: NodeContentScope
+  objectType: String
   tags: [String!]
-
-    isRunnable: Boolean
-
-    hasOpenThreads: Boolean
-
-    role: String
+  isRunnable: Boolean
+  hasOpenThreads: Boolean
+  role: String
   locPrefix: String
-
-    childrenOf: String
-
-    locs: [String!]
+  childrenOf: String
+  locs: [String!]
   createdBy: String
   updatedAfter: String
   updatedBefore: String
-
-    includeDeleted: Boolean
-
-    where: NodeWhereInput
-
-    approvalState: NodeApprovalState
+  includeDeleted: Boolean
+  where: NodeWhereInput
+  approvalState: NodeApprovalState
 }
 
 enum NodeContentScope {
-    CONTENT
-
-    COMMENTS
-
-    ALL
+  CONTENT
+  COMMENTS
+  ALL
 }
 
 input NodeWhereInput {
   and: [NodeWhereInput!]
   or: [NodeWhereInput!]
   not: NodeWhereInput
-
-    field: NodeWhereColumn
-
-    path: [String!]
-
-    as: NodeWhereCast
+  field: NodeWhereColumn
+  path: [String!]
+  as: NodeWhereCast
   eq: JSON
   ne: JSON
   in: [JSON!]
@@ -1730,8 +1346,7 @@ input NodeWhereInput {
   gte: JSON
   between: [JSON!]
   exists: Boolean
-
-    contains: JSON
+  contains: JSON
 }
 
 enum NodeWhereColumn {
@@ -1766,13 +1381,10 @@ enum NodeSort {
 }
 
 input NodePropertySort {
-    path: [String!]!
-
-    field: NodeWhereColumn
-
-    as: NodeWhereCast
-
-    direction: SortDirection
+  path: [String!]!
+  field: NodeWhereColumn
+  as: NodeWhereCast
+  direction: SortDirection
 }
 
 enum SortDirection {
@@ -1787,49 +1399,31 @@ enum SearchGranularity {
 
 type AppRun {
   id: ID!
-
-    urn: String
-
-    organizationId: ID
-
-    ownerUserId: ID
+  urn: String
+  organizationId: ID
+  ownerUserId: ID
   appId: ID!
   agentId: ID
-
-    userId: ID
+  userId: ID
   triggerKind: AppRunTriggerKind!
   triggerId: ID
   entryNodeUrn: String!
   eventData: JSON
-
-    data: JSON
-
-    hops: JSON
-
-    spawn: JSON
+  data: JSON
+  hops: JSON
+  spawn: JSON
   policy: JSON
-
-    budgetTokens: Int
-
-    budgetActions: Int
-
-    tokensSpent: Int
-
-    actionsSpent: Int
-
-    costMicroCents: String
-
-    correctedCostMicroCents: String
-
-    failureReason: AppRunFailureReason
-
-    scope: SearchScopeInfo
-
-    register: [RegisterViewRow!]!
-
-    budgetTokensInitial: Int
-
-    budgetActionsInitial: Int
+  budgetTokens: Int
+  budgetActions: Int
+  tokensSpent: Int
+  actionsSpent: Int
+  costMicroCents: String
+  correctedCostMicroCents: String
+  failureReason: AppRunFailureReason
+  scope: SearchScopeInfo
+  register: [RegisterViewRow!]!
+  budgetTokensInitial: Int
+  budgetActionsInitial: Int
   status: AppRunStatus!
   curNodeUrn: String
   parentRunId: ID
@@ -1840,16 +1434,11 @@ type AppRun {
   finishedAt: DateTime
   createdAt: DateTime!
   createdBy: String
-
-    app: App
-
-    agent: Agent
-
-    user: User
-
-    entryNode: Node
-
-    servedPrompt: ServedPrompt
+  app: App
+  agent: Agent
+  user: User
+  entryNode: Node
+  servedPrompt: ServedPrompt
 }
 
 enum AppRunTriggerKind {
@@ -1861,24 +1450,19 @@ enum AppRunTriggerKind {
 }
 
 type AppRunFailureReason {
-    kind: String!
-
-    summary: String!
-
-    whoCanFix: String!
-
-    nextStep: String!
+  kind: String!
+  summary: String!
+  whoCanFix: String!
+  nextStep: String!
 }
 
 type RegisterViewRow {
   entry: RegisterEntry!
   namedBy: RegisterNamedBy!
   channel: RegisterViewChannel!
-
-    lastSeenSeq: Int
+  lastSeenSeq: Int
   canRead: Boolean!
-
-    canPost: Boolean
+  canPost: Boolean
   disclosure: RegisterDisclosure
   attendeeUrn: String
 }
@@ -1886,24 +1470,18 @@ type RegisterViewRow {
 type RegisterEntry {
   id: ID!
   ownerType: RegisterOwnerType!
-
-    ownerId: ID!
+  ownerId: ID!
   organizationId: ID
   appId: ID
   channelId: ID!
-
-    channel: Channel
+  channel: Channel
   attendeeWorkerId: ID
   attendeeAgentId: ID
-
-    attendeeUrn: String
+  attendeeUrn: String
   role: RegisterRole!
-
-    mentionOnly: Boolean!
-
-    installDefault: Boolean!
-
-    description: String
+  mentionOnly: Boolean!
+  installDefault: Boolean!
+  description: String
   createdAt: DateTime!
   updatedAt: DateTime
 }
@@ -1931,10 +1509,8 @@ type RegisterViewChannel {
   kind: ChannelKind!
   loc: String!
   hostMemoryUrn: String
-
-    hostMemoryId: ID
-
-    lastSeq: Int!
+  hostMemoryId: ID
+  lastSeq: Int!
   lastMessageAt: DateTime
   deleted: Boolean!
 }
@@ -1958,25 +1534,19 @@ enum AppRunStatus {
 }
 
 type ServedPrompt {
-    currentLint(first: Int = 50, after: String): LintWarningPage
+  currentLint(first: Int = 50, after: String): LintWarningPage
   id: ID!
   kind: ServedPromptKind!
   pointerLevel: ServedPromptPointerLevel!
   compiledNodeId: ID!
-
-    servedRevSeq: Int!
-
-    provenanceRevSeq: Int!
+  servedRevSeq: Int!
+  provenanceRevSeq: Int!
   compiledContentHash: String!
-
-    ordinal: Int!
-
-    variables: JSON!
+  ordinal: Int!
+  variables: JSON!
   servedAt: DateTime!
-
-    pruned: Boolean!
-
-    provenance(limit: Int, offset: Int): ServedPromptProvenancePage!
+  pruned: Boolean!
+  provenance(limit: Int, offset: Int): ServedPromptProvenancePage!
 }
 
 enum ServedPromptKind {
@@ -2000,8 +1570,7 @@ type ServedPromptProvenanceEntry {
 type ImportNodeResult {
   status: ImportNodeStatus!
   node: Node
-
-    jobId: ID
+  jobId: ID
 }
 
 enum ImportNodeStatus {
@@ -2010,39 +1579,24 @@ enum ImportNodeStatus {
 }
 
 input ImportNodeInput {
-    authoredWith: AuthoredWithInput
-
-    memoryRef: String
-
-    loc: String
-
-    nodeUrn: String
-
-    url: String
-
-    content: String
-
-    contentType: String
-
-    name: String
-
-    nodeType: String
-
-    properties: JSON
-
-    taskRef: ID
-
-    taskArgs: JSON
-
-    appRef: ID
-
-    agentRef: ID
+  authoredWith: AuthoredWithInput
+  memoryRef: String
+  loc: String
+  nodeUrn: String
+  url: String
+  content: String
+  contentType: String
+  name: String
+  nodeType: String
+  properties: JSON
+  taskRef: ID
+  taskArgs: JSON
+  appRef: ID
+  agentRef: ID
 }
 
 input AuthoredWithInput {
-    task: ID!
-
-    revision: Int
-
-    reason: String
+  task: ID!
+  revision: Int
+  reason: String
 }

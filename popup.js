@@ -5,7 +5,7 @@
 // back to in-memory mock data so the layout can be inspected without Chrome.
 
 import { portalUrlForUrn, portalUrlForNode, PORTAL_URL } from './lib/config.js';
-import { pickActiveOrg, orgSelectOptions, showOrgSelect } from './lib/orgs.js';
+import { loadOrgChoice, orgSelectOptions, showOrgHint, showOrgSelect } from './lib/orgs.js';
 import { parseDisplayUrn, buildResolverUrl, CANONICAL_SCHEME } from './lib/urn.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -122,18 +122,20 @@ async function getActiveTab() {
 // we scope every tab to the chosen org (or to none: "All organizations") and persist the choice locally.
 
 let orgs = [];
-let activeOrgId = null;
-let mockOrgId = null; // preview-only persistence
+let activeOrgRef = null;
+let mockOrgRef = null; // preview-only persistence
 
-async function getStoredOrgId() {
-  if (!IN_EXTENSION) return mockOrgId;
-  const o = await chrome.storage.local.get('activeOrgId');
-  return o.activeOrgId || null;
+// The stored key keeps its old name so a choice saved before the rename survives the update.
+const ORG_STORAGE_KEY = 'activeOrgId';
+async function getStoredOrgRef() {
+  if (!IN_EXTENSION) return mockOrgRef;
+  const o = await chrome.storage.local.get(ORG_STORAGE_KEY);
+  return o[ORG_STORAGE_KEY] || null;
 }
-async function storeOrgId(id) {
-  if (!IN_EXTENSION) { mockOrgId = id; return; }
-  if (id) await chrome.storage.local.set({ activeOrgId: id });
-  else await chrome.storage.local.remove('activeOrgId');
+async function storeOrgRef(ref) {
+  if (!IN_EXTENSION) { mockOrgRef = ref; return; }
+  if (ref) await chrome.storage.local.set({ [ORG_STORAGE_KEY]: ref });
+  else await chrome.storage.local.remove(ORG_STORAGE_KEY);
 }
 
 // Sticky Import target memory: remember the last-picked memory so it's
@@ -228,17 +230,16 @@ async function storeLastTab(name) {
 }
 
 async function initOrgs() {
-  try {
-    const { organizations } = await bg('listOrganizations');
-    orgs = organizations || [];
-  } catch (err) {
-    if (err.unauthorized) return handleUnauthorized();
-    orgs = []; // non-fatal — fall back to cross-org (orgRef null)
-  }
-  activeOrgId = pickActiveOrg(orgs, await getStoredOrgId());
+  const choice = await loadOrgChoice({ fetchOrgs: async () => (await bg('listOrganizations')).organizations, stored: await getStoredOrgRef() });
+  // amalit-chrome-extension#26: a failed fetch says so where the switcher would be; the stored choice stays in storage.
+  // Set before the unauthorized return, so a hint from an earlier call is never left on screen.
+  showOrgHint($('#org-hint'), choice.hint);
+  if (choice.unauthorized) return handleUnauthorized();
+  orgs = choice.orgs;
+  activeOrgRef = choice.active;
   const sel = $('#org-select');
   sel.innerHTML = '';
-  for (const o of orgSelectOptions(orgs, activeOrgId)) {
+  for (const o of orgSelectOptions(orgs, activeOrgRef)) {
     const opt = document.createElement('option');
     opt.value = o.value;
     opt.textContent = o.label;
@@ -249,8 +250,8 @@ async function initOrgs() {
 }
 
 async function onOrgChange() {
-  activeOrgId = $('#org-select').value || null;
-  await storeOrgId(activeOrgId);
+  activeOrgRef = $('#org-select').value || null;
+  await storeOrgRef(activeOrgRef);
   resetOrgScopedState();
   showTab(currentTab); // re-fetch the visible tab under the new org
 }
@@ -492,7 +493,7 @@ async function fetchFindPage() {
   try {
     const { hits, total } = await bg('search', {
       query: findQuery,
-      orgRef: activeOrgId,
+      orgRef: activeOrgRef,
       limit: FIND_PAGE_SIZE,
       offset: findPage * FIND_PAGE_SIZE,
     });
@@ -553,8 +554,8 @@ async function initImport() {
   if (addDate) applyDateToFields(true);
   try {
     const [{ memories }, { apps }] = await Promise.all([
-      bg('listMemories', { orgRef: activeOrgId }),
-      bg('listApps', { orgRef: activeOrgId }),
+      bg('listMemories', { orgRef: activeOrgRef }),
+      bg('listApps', { orgRef: activeOrgRef }),
     ]);
     fillSelect($('#memory'), memories.map((m) => ({ value: m.id, urn: m.urn, label: `${m.name}${m.class ? '  ·  ' + m.class : ''}` })));
     fillSelect($('#app'), apps.map((a) => ({ value: a.id, urn: a.urn, label: a.name })), '— none —');
@@ -660,7 +661,7 @@ function collectProfile(name, id) {
     memoryName: (memorySel.selectedOptions[0]?.textContent || '').split('  ·  ')[0],
     path: $('#path').value.trim(),
     mode: $('input[name="mode"]:checked')?.value || 'html',
-    appId: $('#app').value || '',
+    appId: $('#app').value || '', // the saved-profile key keeps its name so saved profiles still restore
     taskValue: $('#task').value || '',
     taskUrn: taskSel.selectedOptions[0]?.dataset.urn || '',
     addDate: $('#add-date').checked,
@@ -755,15 +756,15 @@ function onSourceChange() {
 }
 
 async function onAppChange() {
-  const appId = $('#app').value;
+  const appRef = $('#app').value;
   const taskField = $('#task-field');
   const taskSel = $('#task');
   taskSel.length = 1; // keep the placeholder option
   taskSel.options[0].textContent = '— none —';
   taskSel.disabled = false;
-  if (!appId) return taskField.classList.add('hidden');
+  if (!appRef) return taskField.classList.add('hidden');
   try {
-    const { tasks } = await bg('listAppTasks', { appRef: appId });
+    const { tasks } = await bg('listAppTasks', { appRef });
     for (const t of tasks) {
       const o = document.createElement('option');
       o.value = t.name; // display only; the run takes the task's URN
@@ -956,7 +957,7 @@ async function loadTasks() {
   const empty = $('#tasks-empty');
   if (allTasks) return renderTasks($('#task-find').value);
   try {
-    const { tasks } = await bg('listTasks', { orgRef: activeOrgId });
+    const { tasks } = await bg('listTasks', { orgRef: activeOrgRef });
     allTasks = tasks;
     renderTasks('');
   } catch (err) {
@@ -1000,7 +1001,7 @@ let memoryPage = 0;
 async function loadMemories() {
   if (allMemories) return renderMemoriesPage();
   try {
-    const { memories } = await bg('listMemories', { orgRef: activeOrgId });
+    const { memories } = await bg('listMemories', { orgRef: activeOrgRef });
     allMemories = memories;
     memoryPage = 0;
     renderMemoriesPage();

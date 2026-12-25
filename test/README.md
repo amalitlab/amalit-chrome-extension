@@ -11,10 +11,22 @@ the test until it is added, so an operation cannot escape the check.
 
 ## `server-schema.graphql` and how to refresh it
 
-A subset of the hadron-server GraphQL schema: the operations `lib/api.js` sends plus every type they reach. Names, arguments and
-nullability are the server's; descriptions are stripped. The header names the server commit it was cut from.
+A subset of the amalit-server GraphQL schema: the operations `lib/api.js` sends plus every type they reach. Names, arguments and
+nullability are the server's; descriptions are stripped. The second line of the file names the amalit-server commit it was cut from.
 
-Refresh it whenever the server changes an operation the extension uses, **and before each store release**, from a running server's
-introspection (`npx graphql-inspector`/`get-graphql-schema`) or from the server's `typeDefs.ts` modules, keeping only what the
-extension reaches. A stale fixture makes this test pass on a query the server would refuse; that is how the queries it replaces went
-stale. The refresh is a human step because the server's schema is composed from four modules at build time.
+Refresh it whenever the server changes an operation the extension uses, **and before each store release**:
+
+```
+node scripts/refresh-server-schema.mjs --sha <40-char amalit-server commit> --url https://<server>/graphql --token-env AMALIT_TOKEN
+node scripts/refresh-server-schema.mjs --sha <40-char amalit-server commit> --sdl <the server's schema as SDL>
+```
+
+The script runs every operation `lib/api.js` exports against a stub (the same harness as `api-schema.test.mjs`), keeps exactly the
+root fields they select and every type those reach, and rewrites the fixture and its header. Add `--check` to compare without writing
+(exit 1 when the fixture differs). `refresh-schema.test.mjs` pins the cut itself: it keeps what is named, drops the rest, fails on a
+root field the server lacks, and leaves the committed fixture unchanged when run on it. A stale fixture makes `api-schema.test.mjs`
+pass on a query the server would refuse; that is how the queries it replaces went stale.
+
+## `org-load.test.mjs`, `naming.test.mjs`
+
+The organization switcher's fetch-failure hint, and the `orgRef`/`appRef` names the popup uses for what it sends to the server.

@@ -45,3 +45,9 @@ test('the switcher is shown from one organization up, and hidden with none', () 
   assert.equal(showOrgSelect([orgs[0]]), true);
   assert.equal(showOrgSelect(orgs), true);
 });
+
+test('an empty-string selection (the All entry\'s own value) still selects All organizations', () => {
+  const opts = orgSelectOptions(orgs, '');
+  assert.equal(opts[0].selected, true);
+  assert.equal(opts.filter((o) => o.selected).length, 1);
+});

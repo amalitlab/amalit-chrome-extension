@@ -48,8 +48,39 @@ for (const [name, call] of Object.entries(calls)) {
       const doc = parse(query);
       assert.deepEqual(validate(schema, doc).map((e) => e.message), [], `${name}: query text`);
       const op = doc.definitions.find((d) => d.kind === Kind.OPERATION_DEFINITION);
+      // graphql ignores a sent variable the operation does not declare, which would silently drop a scope:
+      // every non-null variable sent must be declared by the operation.
+      const declared = new Set((op.variableDefinitions ?? []).map((d) => d.variable.name.value));
+      const undeclared = Object.entries(variables ?? {}).filter(([k, v]) => v !== null && v !== undefined && !declared.has(k)).map(([k]) => k);
+      assert.deepEqual(undeclared, [], `${name}: variables the operation does not declare`);
       const coerced = getVariableValues(schema, op.variableDefinitions ?? [], variables ?? {});
       assert.deepEqual((coerced.errors ?? []).map((e) => e.message), [], `${name}: variables`);
     }
   });
 }
+
+test('a scope reaches the wire under the server\'s argument name', async () => {
+  sent.length = 0;
+  await api.listMemories('org-1');
+  assert.equal(sent[0].variables.orgRef, 'org-1');
+  sent.length = 0;
+  await api.globalSearch('q', { orgRef: 'org-1' });
+  assert.equal(sent[0].variables.orgRef, 'org-1');
+  sent.length = 0;
+  await api.listAppTasks('app-1');
+  assert.equal(sent[0].variables.appRef, 'app-1');
+});
+
+test('no scope sends no scope (the All organizations path)', async () => {
+  sent.length = 0;
+  await api.listMemories(null);
+  assert.equal(sent[0].variables.orgRef, null);
+});
+
+test('runTask refuses early without a node reference, and runs without appRef (render only)', async () => {
+  await assert.rejects(() => api.runTask({ args: {} }), /node reference/);
+  sent.length = 0;
+  await api.runTask({ nodeRef: 'hrn:node:acme.com:kb:tasks:summarize' });
+  assert.equal(sent[0].variables.appRef, null);
+  assert.equal(sent[0].variables.nodeRef, 'hrn:node:acme.com:kb:tasks:summarize');
+});

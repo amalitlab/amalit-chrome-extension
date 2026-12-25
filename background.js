@@ -1,7 +1,7 @@
 // Service worker: the single owner of OAuth, network, and page capture.
 // The popup is pure UI and talks to this worker over chrome.runtime messages.
 
-import { signIn, signOut, isSignedIn } from './lib/oauth.js';
+import { signIn, signOut, getAuthState } from './lib/oauth.js';
 import {
   listOrganizations,
   listMemories,
@@ -55,7 +55,7 @@ async function runImportTask(node, { taskUrn, appRef, extraArgs } = {}) {
 // Route a message to a handler and reply with { ok, data } or { ok:false, error }.
 const handlers = {
   async getAuthState() {
-    return { signedIn: await isSignedIn() };
+    return getAuthState();
   },
 
   async signIn() {
@@ -167,6 +167,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         ok: false,
         error: err?.message || String(err),
         unauthorized: err instanceof UnauthorizedError,
+        reauth: err?.reauth === true,
       });
     });
   return true; // keep the message channel open for the async response

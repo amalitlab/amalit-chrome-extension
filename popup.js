@@ -412,7 +412,14 @@ function prefixDateLoc(loc) {
   return `${prefix}${cleaned ? `${todayStr()}-${cleaned}` : todayStr()}`;
 }
 
-function handleUnauthorized() { showView('signedout'); }
+function handleUnauthorized() { showView('signedout'); void refreshReauthNote(); }
+
+// The sign-in-again line shows while a stored token is one this version cannot use (granted a narrower scope).
+async function refreshReauthNote() {
+  let reauth = false;
+  try { ({ reauth } = await bg('getAuthState')); } catch { /* the line stays hidden */ }
+  $('#reauth-note').classList.toggle('hidden', !reauth);
+}
 
 /** Build a clickable list row. */
 // A list row is a clickable container (opens detail) that can hold an
@@ -1329,9 +1336,12 @@ async function init() {
 
   showView('loading');
   try {
-    const { signedIn } = await bg('getAuthState');
+    const { signedIn, reauth } = await bg('getAuthState');
     if (signedIn) await enterApp();
-    else showView('signedout');
+    else {
+      showView('signedout');
+      $('#reauth-note').classList.toggle('hidden', !reauth);
+    }
   } catch (err) {
     console.error(err);
     showView('signedout');

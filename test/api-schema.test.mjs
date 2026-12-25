@@ -10,7 +10,7 @@ installStubs();
 
 const schema = buildSchema(readFileSync(fileURLToPath(new URL('./server-schema.graphql', import.meta.url)), 'utf8'));
 
-const notOperations = new Set(['UnauthorizedError']);
+const notOperations = new Set(['UnauthorizedError', 'ReauthRequiredError']);
 
 test('every exported operation is covered by this test', () => {
   const exported = Object.keys(api).filter((k) => !notOperations.has(k));

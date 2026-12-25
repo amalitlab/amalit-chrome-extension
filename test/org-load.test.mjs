@@ -1,4 +1,5 @@
-// amalit-chrome-extension#26: when listOrganizations fails the switcher is hidden and the stored choice is dropped; say so.
+// amalit-chrome-extension#26: when listOrganizations fails the switcher is hidden and the choice falls back to all organizations; say so.
+// The stored choice itself is left in storage (nothing here writes it), so the next good fetch restores it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -32,6 +33,33 @@ test('an unauthorized failure is handed back to the caller, not turned into a hi
   const r = await orgsLib.loadOrgChoice({ fetchOrgs: async () => { throw err; }, stored: null });
   assert.equal(r.unauthorized, true);
   assert.equal(r.hint, null);
+});
+
+let el_;
+const hintEl = () => { el_ = { textContent: '', hidden: new Set(['hidden']), classList: { toggle(c, on) { on ? el_.hidden.add(c) : el_.hidden.delete(c); } } }; return el_; };
+
+test('showOrgHint un-hides the hint with its text, and a later success clears and hides it again', () => {
+  const e = hintEl();
+  orgsLib.showOrgHint(e, orgsLib.ORG_FETCH_HINT);
+  assert.equal(e.textContent, orgsLib.ORG_FETCH_HINT);
+  assert.equal(e.hidden.has('hidden'), false);
+  orgsLib.showOrgHint(e, null);
+  assert.equal(e.textContent, '');
+  assert.equal(e.hidden.has('hidden'), true);
+});
+
+test('a failed fetch writes nothing to storage: the stored choice is still there for the next good fetch', async () => {
+  const writes = [];
+  globalThis.chrome = { storage: { local: { set: async (v) => writes.push(['set', v]), remove: async (k) => writes.push(['remove', k]), get: async () => ({}) } } };
+  await orgsLib.loadOrgChoice({ fetchOrgs: async () => { throw new Error('boom'); }, stored: 'o2' });
+  assert.deepEqual(writes, []);
+});
+
+test('initOrgs clears the hint before it can return on an unauthorized answer', () => {
+  const popup = readFileSync(fileURLToPath(new URL('../popup.js', import.meta.url)), 'utf8');
+  const init = popup.slice(popup.indexOf('async function initOrgs()'), popup.indexOf('async function onOrgChange()'));
+  assert.ok(init.includes('showOrgHint('), 'initOrgs sets the hint through showOrgHint');
+  assert.ok(init.indexOf('showOrgHint(') < init.indexOf('if (choice.unauthorized)'), 'the hint is set from the choice before the unauthorized return');
 });
 
 const read = (f) => readFileSync(fileURLToPath(new URL(`../${f}`, import.meta.url)), 'utf8');

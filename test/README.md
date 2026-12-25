@@ -17,7 +17,7 @@ nullability are the server's; descriptions are stripped. The second line of the 
 Refresh it whenever the server changes an operation the extension uses, **and before each store release**:
 
 ```
-node scripts/refresh-server-schema.mjs --sha <40-char amalit-server commit> --url https://<server>/graphql --token-env HADRON_TOKEN
+node scripts/refresh-server-schema.mjs --sha <40-char amalit-server commit> --url https://<server>/graphql --token-env AMALIT_TOKEN
 node scripts/refresh-server-schema.mjs --sha <40-char amalit-server commit> --sdl <the server's schema as SDL>
 ```
 

@@ -63,7 +63,7 @@ test('runTask refuses early without a node reference, and runs without appRef (r
 });
 
 // amalit-chrome-extension#26: a list longer than one page is drained page by page, every page's variables valid against the schema.
-test('pagination: total > limit takes the next page at the right offset and returns every row', async () => {
+test('pagination (lib/api.js): total > limit takes the next page at the right offset and returns every row', async () => {
   const realFetch = globalThis.fetch;
   const rows = (from, n) => Array.from({ length: n }, (_, i) => ({ id: `m${from + i}`, urn: `u${from + i}`, name: `n${from + i}` }));
   sent.length = 0;
@@ -89,16 +89,16 @@ test('pagination: total > limit takes the next page at the right offset and retu
   }
 });
 
-test('pagination: a server that never stops saying more stops at the page cap, not forever', async () => {
+test('pagination (lib/api.js): a server that never stops saying more stops at the page cap, not forever', async () => {
   const realFetch = globalThis.fetch;
-  let calls = 0;
+  let served = 0;
   globalThis.fetch = async () => {
-    calls++;
-    return new Response(JSON.stringify({ data: { memories: { items: Array.from({ length: 200 }, (_, i) => ({ id: `${calls}-${i}` })), total: 1e9 } } }), { status: 200 });
+    served++;
+    return new Response(JSON.stringify({ data: { memories: { items: Array.from({ length: 200 }, (_, i) => ({ id: `${served}-${i}` })), total: 1e9 } } }), { status: 200 });
   };
   try {
     const all = await api.listMemories(null);
-    assert.equal(calls, 50);
+    assert.equal(served, 50);
     assert.equal(all.length, 50 * 200);
   } finally {
     globalThis.fetch = realFetch;

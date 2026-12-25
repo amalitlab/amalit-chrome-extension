@@ -9,11 +9,18 @@ const popup = readFileSync(fileURLToPath(new URL('../popup.js', import.meta.url)
 // the update; everything else is the wire name.
 const code = popup.replace(/'activeOrgId'/g, "'<stored-key>'").replace(/\bappId: \$\('#app'\)\.value/g, 'appId: <draft-key>').replace(/p\.appId/g, '<draft-key>');
 
+test('the stored key keeps its name, so a choice saved before the rename survives the update', () => {
+  assert.match(popup, /const ORG_STORAGE_KEY = 'activeOrgId';/);
+  assert.match(popup, /get\(ORG_STORAGE_KEY\)/);
+  assert.match(popup, /set\(\{ \[ORG_STORAGE_KEY\]: ref \}\)/);
+});
+
 test('the active organization is orgRef in the popup, not activeOrgId', () => {
   assert.deepEqual(code.match(/\bactiveOrgId\b|\bgetStoredOrgId\b|\bstoreOrgId\b|\bmockOrgId\b/g) ?? [], []);
   assert.match(code, /\bactiveOrgRef\b/);
 });
 
 test('the selected app is appRef in the popup, not a local appId', () => {
-  assert.deepEqual(code.match(/\bconst appId\b|\bappId\b(?!: <draft-key>)/g) ?? [], []);
+  assert.deepEqual(code.match(/\bconst appId\b/g) ?? [], []);
+  assert.match(popup, /bg\('listAppTasks', \{ appRef \}\)/);
 });

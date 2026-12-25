@@ -1,499 +1,95 @@
 # Subset of the amalit-server GraphQL schema: only the operations lib/api.js sends, with every type they reach.
-# Source: amalit-server 7423006b59a2f4879028770602d299953e1099f2
+# Source: amalit-server 316b668e85d11db15d9d478a8c2e090ead63177d
 # Refresh: node scripts/refresh-server-schema.mjs (see test/README.md). Descriptions are stripped; names, arguments and nullability are the server's.
 
-type Query {
-  organizations(filter: OrganizationFilter, limit: Int, offset: Int): OrganizationsPage!
-  memories(filter: MemoryFilter, orgRef: ID, limit: Int, offset: Int): MemoriesPage!
-  apps(filter: AppFilter, orgRef: ID, limit: Int, offset: Int): AppsPage!
-  globalSearch(query: String!, entityTypes: [SearchEntityType!], fields: [SearchField!], orgRef: ID, limit: Int, offset: Int, scope: String, appRef: ID): GlobalSearchResult!
-  findNodes(query: String, mode: FindNodesMode, filter: NodeFilter, fields: [NodeField!], sort: NodeSort, sortProperty: NodePropertySort, expand: Int, granularity: SearchGranularity, orgRef: ID, limit: Int, offset: Int, minScore: Float, scope: String, appRef: ID): FindNodesResult!
-  appNodes(appRef: ID!, filter: NodeFilter, limit: Int): [Node!]!
-  appRun(ref: ID!): AppRun
-}
-
-type Mutation {
-  runTask(nodeRef: String!, args: JSON, appRef: ID, runAsSelf: Boolean, agentRef: ID): String!
-  importNode(input: ImportNodeInput!): ImportNodeResult!
-}
-
-type OrganizationsPage {
-  items: [Organization!]!
-  total: Int!
-}
-
-type Organization {
-  id: ID!
-  name: String!
-  urn: String!
-  policy: JSON
-  listedOnMarketplace: Boolean!
-  githubInstallationId: Int
-  githubAppId: String
-  hasGithubAppPrivateKey: Boolean!
-  members: [OrgMember!]!
-  createdAt: DateTime!
-  updatedAt: DateTime!
-  agents: [Agent!]!
-  apps: [App!]!
-  exchangeConnections: [ExchangeConnection!]!
-  agentOrgGrants: [AgentOrgGrant!]!
-  memories: [Memory!]!
-  subscriptions: [MemorySubscription!]!
-}
-
-scalar JSON
-
-type OrgMember {
-  id: ID!
-  user: User!
-  role: Role
-  canInvite: Boolean!
-  createdAt: DateTime!
-}
-
-type User {
-  organizationMemberships: [UserOrganizationMembership!]!
-  organizationMembershipsWithheld: Boolean!
-  sharedOrganizations(limit: Int, offset: Int): SharedOrganizationsPage
-  id: ID!
+type ActorRef {
   handle: String
-  policy: JSON
+  id: ID!
+  name: String!
   urn: String
-  githubId: Int
-  githubUsername: String
-  googleId: String
-  appleId: String
-  identityProvider: String
-  externalId: String
-  externalAppId: String
-  linkedAt: DateTime
-  name: String
-  email: String
-  avatarUrl: String
-  roles: [Role!]!
-  maxReferrals: Int
-  appMemberships: [AppMember!]!
-}
-
-type UserOrganizationMembership {
-  organization: Organization!
-  role: Role!
-}
-
-enum Role {
-  OWNER
-  ADMIN
-  CONTRIBUTOR
-  READER
-  BILLING
-}
-
-type SharedOrganizationsPage {
-  items: [SharedOrganization!]!
-  total: Int!
-}
-
-type SharedOrganization {
-  id: ID!
-  name: String!
-  urn: String!
-}
-
-scalar DateTime
-
-type AppMember {
-  appId: ID!
-  userId: ID!
-  app: App
-  user: User!
-  role: String!
-  isOrgExternal: Boolean!
-  createdAt: DateTime!
-  updatedAt: DateTime
-}
-
-type App {
-  chatTurnLimits: JSON
-  canDelete: Boolean
-  id: ID!
-  name: String!
-  urn: String!
-  portalUrl: String
-  availableMemberRoles: [String!]
-  selfJoin: AppSelfJoin
-  teamPausedAt: DateTime
-  sweepMode: SweepMode
-  teamDarkWindowSeconds: Int
-  viewerManages: Boolean!
-  viewerAppUserMemoryClasses: [MemoryClass!]!
-  properties: JSON
-  propertiesRevision: Int
-  chatbotAiConfigId: ID
-  defaultChannel: Channel
-  policy: JSON
-  organizationId: String
-  ownerUserId: ID
-  organization: Organization
-  agentId: ID
-  agent: Agent
-  installedAgentUrn: String
-  trainingMode: Boolean
-  surfaces: [String!]
-  attachedMemories: [AppAttachedMemory!]
-  members: [AppMember!]
-  memberCount: Int
-  sharedMemory: Memory
-  appType: AppType!
-  description: String
-  agentTools: [String!]
-  aiProvider: String
-  aiModel: String
-  hasAiApiKey: Boolean
-  expiresAt: DateTime
-  createUserPermission: CreateUserPermission
-  identifyUserMethod: IdentifyUserMethod
-  sessionTimeoutSeconds: Int
-  sessionDormancyDays: Int
-  agentSessionsExpire: Boolean
-  anonymousTtlDays: Int
-  appAgents: [AppAgent!]
-  agents: [Agent!]
-  agentInstallation(agentRef: ID!): AgentInstallationStatus
-  keys: [AppKey!]!
-  createdAt: DateTime!
-  updatedAt: DateTime
-}
-
-type AppSelfJoin {
-  state: AppSelfJoinState!
-  role: String
-}
-
-enum AppSelfJoinState {
-  OPEN
-  CLOSED
-  MEMBER
-}
-
-enum SweepMode {
-  OFF
-  OBSERVE
-  APPLY
-}
-
-enum MemoryClass {
-  system
-  app
-  knowledge
-  personal
-  group
-  private
-}
-
-type Channel {
-  id: ID!
-  memoryId: ID!
-  memory: Memory
-  loc: String!
-  name: String!
-  kind: ChannelKind!
-  description: String
-  chatRootNodeId: ID!
-  chatRootUrn: String
-  lastSeq: Int!
-  incarnation: Int!
-  lastMessageAt: DateTime
-  createdAt: DateTime!
-  updatedAt: DateTime
-}
-
-type Memory {
-  canDelete: Boolean
-  id: ID!
-  organizationId: String
-  ownerUserId: ID
-  organization: Organization
-  urn: String!
-  portalUrl: String
-  name: String!
-  shortDescription: String
-  description: String
-  data: JSON
-  schema: JSON
-  tags: [String!]!
-  license: String
-  category0: String
-  category1: String
-  category2: String
-  iconUrl: String
-  heroUrl: String
-  homeUrl: String
-  source: String
-  readBranch: String
-  writeBranch: String
-  visibility: MemoryVisibility
-  listedOnMarketplace: Boolean!
-  class: MemoryClass!
-  shareable: Boolean!
-  acceptsUploads: Boolean!
-  userId: ID
-  isEncrypted: Boolean!
-  vectorIndexEnabled: Boolean!
-  embeddingSource: EmbeddingSource!
-  vectorIndex: MemoryVectorIndex
-  chunkTokens: Int
-  chunkOverlap: Int
-  forceFixedSize: Boolean!
-  maxRevCount: Int!
-  effectiveMaxRevCount: Int!
-  canWrite: Boolean
-  vectorIndexEncryptedAckAt: DateTime
-  userMemoryOfAgentId: String
-  anonymousExpiresAt: DateTime
-  appId: ID
-  syncStatus: SyncStatus!
-  syncError: String
-  lastSyncReport: String
-  pendingEdgeCount: Int!
-  lastSyncedAt: DateTime
-  createdAt: DateTime!
-  updatedAt: DateTime!
-  subscriptions: [MemorySubscription!]!
-  shares: [MemoryShare!]!
-  canSeeShares: Boolean!
-  myShare: MemoryShare
-  members: [MemoryMember!]!
-  config: MemoryConfig
-  app: App
-  agent: Agent
-  appLinksPage(limit: Int, offset: Int): MemoryAppLinksPage
-}
-
-enum MemoryVisibility {
-  PUBLIC
-  ORGANIZATION
-  GROUP
-}
-
-enum EmbeddingSource {
-  abstract
-  contentChunks
-  both
-}
-
-type MemoryVectorIndex {
-  indexed: Int!
-  waiting: Int!
-  failed: Int!
-  lastError: String
-  lastErrorAt: DateTime
-}
-
-enum SyncStatus {
-  PENDING
-  SYNCING
-  OK
-  ERROR
-}
-
-type MemorySubscription {
-  id: ID!
-  memory: Memory!
-  organization: Organization
-  role: Role!
-  activated: Boolean!
-  createdAt: DateTime!
-}
-
-type MemoryShare {
-  memory: Memory
-  grantee: User!
-  grantor: User!
-  role: MemoryShareRole!
-  endsAt: DateTime
-  ended: Boolean!
-  createdAt: DateTime!
-  createdBy: String
-  updatedAt: DateTime
-  updatedBy: String
-}
-
-enum MemoryShareRole {
-  reader
-  writer
-}
-
-type MemoryMember {
-  memory: Memory
-  user: User!
-  role: MemoryMemberRole!
-  createdAt: DateTime!
-  createdBy: String
-  updatedAt: DateTime
-  updatedBy: String
-}
-
-enum MemoryMemberRole {
-  reader
-  writer
-  owner
-}
-
-type MemoryConfig {
-  id: ID
-  memoryId: ID!
-  rules: [NodeRoleRule!]!
-  defaultSkips: [MemoryConfigDefaultSkip!]!
-  createdAt: DateTime
-  createdBy: ID
-  updatedAt: DateTime
-  updatedBy: ID
-}
-
-type NodeRoleRule {
-  id: ID!
-  role: String!
-  authorTask: String
-  authorTaskId: ID
-  authorTaskState: NodeRoleRuleRefState!
-  validationTask: String
-  validationTaskId: ID
-  validationTaskState: NodeRoleRuleRefState!
-  descriptionNode: String
-  descriptionNodeId: ID
-  descriptionNodeState: NodeRoleRuleRefState!
-  strictSubRoles: Boolean!
-  writers: NodeRoleWriters!
-  validateBy: ContentValidator
-  enabled: Boolean!
-  locked: Boolean!
-  sourceTemplateId: ID
-  sourceTemplate: NodeRoleRuleSourceTemplate
-  revision: Int!
-  createdAt: DateTime!
-  createdBy: ID
-  updatedAt: DateTime
-  updatedBy: ID
-}
-
-enum NodeRoleRuleRefState {
-  NONE
-  OK
-  BROKEN
-  UNREADABLE
-}
-
-enum NodeRoleWriters {
-  ALL
-  OWNER
-  ADMIN
-}
-
-enum ContentValidator {
-  AGENT
-  PLATFORM
-}
-
-type NodeRoleRuleSourceTemplate {
-  id: ID!
-  name: String!
-  deleted: Boolean!
-}
-
-type MemoryConfigDefaultSkip {
-  role: String!
-  field: String!
-  reason: String!
-  sourceTemplate: NodeRoleRuleSourceTemplate
-  ref: String
-  refState: NodeRoleRuleRefState!
-  createdAt: DateTime!
 }
 
 type Agent {
-  chatTurnLimits: JSON
-  id: ID!
-  organizationId: String
-  ownerUserId: ID
-  urn: String!
-  portalUrl: String
-  name: String!
-  description: String
-  bootPromptRef: String
-  bootPromptTargetDeleted: Boolean
-  bootPromptServe: BootPromptServeOutcome
-  systemMemoryId: String
-  visibility: AgentVisibility!
-  listedOnMarketplace: Boolean!
-  usesTasks: Boolean!
-  resetContextAfterTask: Boolean!
-  mayEditAnyTask: Boolean!
-  lifecycle: AgentLifecycle!
-  contextCap: Int
-  openTaskLimit: Int!
-  waitingTaskWeight: Float!
-  weightExpression: String
-  defaultChatHome: ChatHome
-  type: AgentType!
-  surfaces: [String!]!
-  personaRole: String
-  extendsAgentId: ID
-  extendedBy(first: Int = 20, after: String): AgentExtensionPage!
-  offerReadiness: AgentOfferReadiness
-  clonedFromAgentRef: String
-  tasksIndexRef: ID
-  processesIndexRef: ID
-  aiProvider: String
-  aiModel: String
-  hasAiApiKey: Boolean!
   aiApiKeyPreview: String
-  properties: JSON
-  memoryItems: [AgentMemoryItem!]!
-  installationPolicy: InstallationPolicy!
-  registerDefaults: RegisterDefaults!
-  imports: [AgentImport!]!
-  importedBy: [AgentImport!]!
-  apps: [App!]!
+  aiModel: String
+  aiProvider: String
   appAgents: [AppAgent!]!
   appCount: Int!
-  orgGrants: [AgentOrgGrant!]!
+  apps: [App!]!
+  bootPromptRef: String
+  bootPromptServe: BootPromptServeOutcome
+  bootPromptTargetDeleted: Boolean
+  chatTurnLimits: JSON
+  clonedFromAgentRef: String
+  contextCap: Int
   createdAt: DateTime!
+  defaultChatHome: ChatHome
+  description: String
+  extendedBy(after: String, first: Int = 20): AgentExtensionPage!
+  extendsAgentId: ID
+  hasAiApiKey: Boolean!
+  id: ID!
+  importedBy: [AgentImport!]!
+  imports: [AgentImport!]!
+  installationPolicy: InstallationPolicy!
+  lifecycle: AgentLifecycle!
+  listedOnMarketplace: Boolean!
+  mayEditAnyTask: Boolean!
+  memoryItems: [AgentMemoryItem!]!
+  name: String!
+  offerReadiness: AgentOfferReadiness
+  openTaskLimit: Int!
+  orgGrants: [AgentOrgGrant!]!
+  organizationId: String
+  ownerUserId: ID
+  personaRole: String
+  portalUrl: String
+  processesIndexRef: ID
+  properties: JSON
+  registerDefaults: RegisterDefaults!
+  resetContextAfterTask: Boolean!
+  surfaces: [String!]!
+  systemMemoryId: String
+  tasksIndexRef: ID
   tickerTemplates: [AgentTickerTemplate!]!
+  type: AgentType!
+  urn: String!
+  usesTasks: Boolean!
   viewerMayEditTickerTemplates: Boolean
+  visibility: AgentVisibility!
+  waitingTaskWeight: Float!
+  weightExpression: String
 }
 
-type BootPromptServeOutcome {
-  served: BootPromptServeDecision
-  refusal: BootPromptServeRefusal
+type AgentExtensionPage {
+  endCursor: String
+  hasMore: Boolean!
+  items: [Agent!]!
 }
 
-type BootPromptServeDecision {
-  pointerLevel: ServedPromptPointerLevel!
-  compiledNodeId: ID!
-  servedRevSeq: Int!
-  provenanceRevSeq: Int!
-  compiledContentHash: String!
+type AgentImport {
+  createdAt: DateTime!
+  importedAgent: Agent
+  importedAgentId: ID!
+  parentAgent: Agent
+  parentAgentId: ID!
+  position: Int!
+  required: Boolean!
 }
 
-enum ServedPromptPointerLevel {
-  WORKER
-  APP_AGENT
-  AGENT
+type AgentInstallationStatus {
+  reason: AgentInstallationUnusableReason
+  usable: Boolean!
 }
 
-enum BootPromptServeRefusal {
-  BOOT_PROMPT_INSTALL_LICENSE_INACTIVE
-  BOOT_PROMPT_NOT_SET
-  BOOT_PROMPT_TARGET_DELETED
-  BOOT_PROMPT_NOT_APPROVED
-  BOOT_PROMPT_NOT_SIGNED
-}
-
-enum AgentVisibility {
-  PUBLIC
-  ORGANIZATION
-  PERSONAL
+enum AgentInstallationUnusableReason {
+  APP_UNINSTALLED
+  LICENSE_EXPIRED
+  LICENSE_MISSING
+  LICENSE_NOT_YET_ACTIVE
+  LICENSE_REVOKED
+  LICENSE_UNAVAILABLE
+  OWNER_NOT_ELIGIBLE
 }
 
 enum AgentLifecycle {
@@ -501,21 +97,12 @@ enum AgentLifecycle {
   SHORT_LIVED
 }
 
-enum ChatHome {
-  APP_SHARED
-  PERSONAL
-  PRIVATE
-}
-
-enum AgentType {
-  ASSISTANT
-  CHATBOT
-}
-
-type AgentExtensionPage {
-  items: [Agent!]!
-  endCursor: String
-  hasMore: Boolean!
+type AgentMemoryItem {
+  createdAt: DateTime!
+  id: ID!
+  memory: Memory!
+  retrieval: Boolean!
+  role: String!
 }
 
 type AgentOfferReadiness {
@@ -526,143 +113,421 @@ type AgentOfferReadiness {
 type AgentOfferReason {
   code: AgentOfferReasonCode!
   count: Int!
-  subjects: [AgentOfferSubject!]!
-  omittedByCap: Int!
   hiddenByAccess: Int!
+  omittedByCap: Int!
+  subjects: [AgentOfferSubject!]!
 }
 
 enum AgentOfferReasonCode {
   AGENT_NOT_PUBLIC
   AGENT_RETIRED
-  CLONE_LINKED_MEMORY_ENCRYPTED
-  CLONE_LINKED_MEMORY_UNREADABLE
   CLONE_BASE_UNUSABLE
   CLONE_IMPORT_UNUSABLE
+  CLONE_LINKED_MEMORY_ENCRYPTED
+  CLONE_LINKED_MEMORY_UNREADABLE
 }
 
 type AgentOfferSubject {
   name: String!
 }
 
-type AgentMemoryItem {
+type AgentOrgGrant {
+  activatedAt: DateTime
+  agent: Agent
+  agentId: ID!
+  createdAt: DateTime!
+  expiresAt: DateTime
+  isActive: Boolean!
+  orgId: ID!
+  organization: Organization
+  revokedAt: DateTime
+  revokedBy: ID
+}
+
+type AgentTickerTemplate {
+  agent: Agent!
+  alarmReasons: [String!]!
+  cadenceSeconds: Int!
+  createdAt: DateTime!
   id: ID!
-  memory: Memory!
-  role: String!
-  retrieval: Boolean!
+  name: String!
+  quietHours: JSON
+  reasons: [TickerReason!]!
+  relevance: TickerRelevance!
+  revision: Int!
+  shapeVersion: Int!
+  tickCode: String!
+  updatedAt: DateTime
+}
+
+enum AgentType {
+  ASSISTANT
+  CHATBOT
+}
+
+enum AgentVisibility {
+  ORGANIZATION
+  PERSONAL
+  PUBLIC
+}
+
+type App {
+  agent: Agent
+  agentId: ID
+  agentInstallation(agentRef: ID!): AgentInstallationStatus
+  agentSessionsExpire: Boolean
+  agentTools: [String!]
+  agents: [Agent!]
+  aiModel: String
+  aiProvider: String
+  anonymousTtlDays: Int
+  appAgents: [AppAgent!]
+  appType: AppType!
+  attachedMemories: [AppAttachedMemory!]
+  availableMemberRoles: [String!]
+  canDelete: Boolean
+  chatTurnLimits: JSON
+  chatbotAiConfigId: ID
+  createUserPermission: CreateUserPermission
   createdAt: DateTime!
-}
-
-type InstallationPolicy {
-  maxMembers: String!
-  memberRoles: [String!]!
-}
-
-type RegisterDefaults {
-  mentionOnly: Boolean!
-}
-
-type AgentImport {
-  parentAgentId: ID!
-  importedAgentId: ID!
-  parentAgent: Agent
-  importedAgent: Agent
-  position: Int!
-  required: Boolean!
-  createdAt: DateTime!
+  defaultChannel: Channel
+  description: String
+  expiresAt: DateTime
+  hasAiApiKey: Boolean
+  id: ID!
+  identifyUserMethod: IdentifyUserMethod
+  installedAgentUrn: String
+  keys: [AppKey!]!
+  memberCount: Int
+  members: [AppMember!]
+  name: String!
+  organization: Organization
+  organizationId: String
+  ownerUserId: ID
+  policy: JSON
+  portalUrl: String
+  properties: JSON
+  propertiesRevision: Int
+  selfJoin: AppSelfJoin
+  sessionDormancyDays: Int
+  sessionTimeoutSeconds: Int
+  sharedMemory: Memory
+  surfaces: [String!]
+  sweepMode: SweepMode
+  teamDarkWindowSeconds: Int
+  teamPausedAt: DateTime
+  trainingMode: Boolean
+  updatedAt: DateTime
+  urn: String!
+  viewerAppUserMemoryClasses: [MemoryClass!]!
+  viewerManages: Boolean!
 }
 
 type AppAgent {
-  app: App
   agent: Agent
+  app: App
   bootPromptRef: String
-  bootPromptTargetDeleted: Boolean
   bootPromptServe: BootPromptServeOutcome
-  installMethod: InstallMethod
-  importer: Agent
+  bootPromptTargetDeleted: Boolean
   createdAt: DateTime!
   createdBy: String
+  importer: Agent
+  installMethod: InstallMethod
   updatedAt: DateTime
   updatedBy: String
 }
 
-enum InstallMethod {
-  ROW
-  DERIVED
-}
-
-type AgentOrgGrant {
-  orgId: ID!
-  agentId: ID!
-  organization: Organization
-  agent: Agent
-  activatedAt: DateTime
-  expiresAt: DateTime
-  revokedAt: DateTime
-  revokedBy: ID
-  isActive: Boolean!
+type AppAttachedMemory {
+  active: Boolean!
+  attachedByHandle: String
+  attachedById: ID
   createdAt: DateTime!
+  memory: Memory!
 }
 
-type AgentTickerTemplate {
-  tickCode: String!
+input AppFilter {
+  agentRef: ID
+  ownedByMe: Boolean
+}
+
+type AppKey {
+  appId: String!
+  createdAt: DateTime!
+  hostUses(first: Int): [HostKeyUse!]!
+  hostUsesPage(limit: Int, offset: Int): HostKeyUsePage!
   id: ID!
-  agent: Agent!
-  revision: Int!
-  shapeVersion: Int!
-  name: String!
-  cadenceSeconds: Int!
-  quietHours: JSON
-  relevance: TickerRelevance!
-  reasons: [TickerReason!]!
-  alarmReasons: [String!]!
+  keyPreview: String!
+  label: String
+  lastUsedAt: DateTime
+  revokedAt: DateTime
+  scopes: [AppKeyScope!]!
+  urn: String!
+}
+
+type AppKeyScope {
+  grantedAt: DateTime!
+  grantedBy: ID!
+  hostId: String
+  scope: String!
+}
+
+type AppMember {
+  app: App
+  appId: ID!
   createdAt: DateTime!
+  isOrgExternal: Boolean!
+  role: String!
   updatedAt: DateTime
+  user: User!
+  userId: ID!
 }
 
-enum TickerRelevance {
-  ALL
-  MENTIONS
+type AppRun {
+  actionsSpent: Int
+  agent: Agent
+  agentId: ID
+  app: App
+  appId: ID!
+  attempts: Int!
+  budgetActions: Int
+  budgetActionsInitial: Int
+  budgetTokens: Int
+  budgetTokensInitial: Int
+  correctedCostMicroCents: String
+  costMicroCents: String
+  createdAt: DateTime!
+  createdBy: String
+  curNodeUrn: String
+  data: JSON
+  entryNode: Node
+  entryNodeUrn: String!
+  eventData: JSON
+  failure: JSON
+  failureReason: AppRunFailureReason
+  finishedAt: DateTime
+  hops: JSON
+  id: ID!
+  organizationId: ID
+  ownerUserId: ID
+  parentRunId: ID
+  policy: JSON
+  register: [RegisterViewRow!]!
+  scope: SearchScopeInfo
+  servedPrompt: ServedPrompt
+  spawn: JSON
+  startedAt: DateTime
+  status: AppRunStatus!
+  timeoutMs: Int
+  tokensSpent: Int
+  triggerId: ID
+  triggerKind: AppRunTriggerKind!
+  urn: String
+  user: User
+  userId: ID
 }
 
-enum TickerReason {
-  READ_TEAM_CHANNEL
-  EVERY_TICK
-  LIVE_CHECK
+type AppRunFailureReason {
+  kind: String!
+  nextStep: String!
+  summary: String!
+  whoCanFix: String!
 }
 
-type MemoryAppLinksPage {
-  items: [MemoryAppLink!]!
+enum AppRunStatus {
+  CANCELLED
+  COMPLETED
+  FAILED
+  PENDING
+  RUNNING
+  TIMED_OUT
+}
+
+enum AppRunTriggerKind {
+  INTEGRATION
+  MANUAL
+  SCHEDULE
+  SPAWN
+  WEBHOOK
+}
+
+type AppSelfJoin {
+  role: String
+  state: AppSelfJoinState!
+}
+
+enum AppSelfJoinState {
+  CLOSED
+  MEMBER
+  OPEN
+}
+
+enum AppType {
+  AGENT
+  AUTOMATION
+  CHATBOT
+  CLOUD
+  IOT
+  WORKSTATION
+}
+
+type AppsPage {
+  items: [App!]!
   total: Int!
 }
 
-type MemoryAppLink {
-  linkHandle: String!
-  app: App
-  attachedById: ID
-  attachedByHandle: String
+type Asset {
+  canManagePublicLink: Boolean!
+  deletedAt: DateTime
+  description: String
+  filename: String!
+  id: ID!
+  memoryId: ID!
+  mimeType: String!
+  publicLinkAvailable: Boolean!
+  publicLinkEnabled: Boolean!
+  publicUrl: String
+  scanSignature: String
+  scanStatus: AssetScanStatus!
+  sizeBytes: Int!
+  uploadedAt: DateTime!
+  uploadedBy: ID
+  urn: String!
+}
+
+enum AssetScanStatus {
+  BLOCKED
+  CLEAN
+  PENDING
+}
+
+input AuthoredWithInput {
+  reason: String
+  revision: Int
+  task: ID!
+}
+
+type BootPromptServeDecision {
+  compiledContentHash: String!
+  compiledNodeId: ID!
+  pointerLevel: ServedPromptPointerLevel!
+  provenanceRevSeq: Int!
+  servedRevSeq: Int!
+}
+
+type BootPromptServeOutcome {
+  refusal: BootPromptServeRefusal
+  served: BootPromptServeDecision
+}
+
+enum BootPromptServeRefusal {
+  BOOT_PROMPT_INSTALL_LICENSE_INACTIVE
+  BOOT_PROMPT_NOT_APPROVED
+  BOOT_PROMPT_NOT_SET
+  BOOT_PROMPT_NOT_SIGNED
+  BOOT_PROMPT_TARGET_DELETED
+}
+
+type Channel {
+  chatRootNodeId: ID!
+  chatRootUrn: String
   createdAt: DateTime!
-  active: Boolean!
+  description: String
+  id: ID!
+  incarnation: Int!
+  kind: ChannelKind!
+  lastMessageAt: DateTime
+  lastSeq: Int!
+  loc: String!
+  memory: Memory
+  memoryId: ID!
+  name: String!
+  updatedAt: DateTime
 }
 
 enum ChannelKind {
   CHAT
 }
 
-type AppAttachedMemory {
-  memory: Memory!
-  attachedById: ID
-  attachedByHandle: String
-  createdAt: DateTime!
-  active: Boolean!
+enum ChatHome {
+  APP_SHARED
+  PERSONAL
+  PRIVATE
 }
 
-enum AppType {
-  WORKSTATION
-  CHATBOT
+type Comment {
+  anchorApprovalHash: String
+  anchorIsCurrent: Boolean!
+  anchorRevision: Int!
+  author: CommentAuthor!
+  body: String
+  createdAt: DateTime!
+  deleted: Boolean!
+  deletedAt: DateTime
+  deletedBy: CommentActorRef
+  editedAt: DateTime
+  editedBy: CommentActorRef
+  id: ID!
+  isTopLevel: Boolean!
+  portalUrl: String
+  provenanceUser: CommentActorRef
+  quote: String
+  resolvedAt: DateTime
+  resolvedBy: CommentActorRef
+  revSeq: Int!
+  state: CommentThreadState
+  target: CommentTargetRef!
+  threadRootId: ID
+  updatedAt: DateTime
+  urn: String!
+  viewerIsAuthor: Boolean!
+}
+
+type CommentActorRef {
+  handle: String
+  id: ID!
+  name: String
+  urn: String
+}
+
+type CommentAuthor {
+  agent: CommentActorRef
+  app: CommentActorRef
+  kind: CommentAuthorKind!
+  user: CommentActorRef
+  worker: CommentActorRef
+}
+
+enum CommentAuthorKind {
+  APP
+  USER
+  USER_AGENT
+  WORKER
+}
+
+type CommentSummary {
+  comments: Int!
+  oldestOpenThreadAt: DateTime
+  openThreads: Int!
+  resolvedThreads: Int!
+  viewerOpenThreadId: ID
+}
+
+type CommentTargetRef {
+  id: ID!
+  name: String!
+  nodeType: String!
+  revSeq: Int!
+  urn: String!
+}
+
+enum CommentThreadState {
+  OPEN
+  RESOLVED
+}
+
+enum ContentValidator {
   AGENT
-  AUTOMATION
-  CLOUD
-  IOT
+  PLATFORM
 }
 
 enum CreateUserPermission {
@@ -671,82 +536,192 @@ enum CreateUserPermission {
   IMPLICIT
 }
 
-enum IdentifyUserMethod {
-  USER_ID
-  SECRET
-}
+scalar DateTime
 
-type AgentInstallationStatus {
-  usable: Boolean!
-  reason: AgentInstallationUnusableReason
-}
-
-enum AgentInstallationUnusableReason {
-  APP_UNINSTALLED
-  LICENSE_UNAVAILABLE
-  OWNER_NOT_ELIGIBLE
-  LICENSE_MISSING
-  LICENSE_REVOKED
-  LICENSE_EXPIRED
-  LICENSE_NOT_YET_ACTIVE
-}
-
-type AppKey {
-  id: ID!
-  urn: String!
-  appId: String!
-  keyPreview: String!
-  label: String
+type Edge {
+  condition: JSON
   createdAt: DateTime!
-  lastUsedAt: DateTime
-  revokedAt: DateTime
-  scopes: [AppKeyScope!]!
-  hostUses(first: Int): [HostKeyUse!]!
-  hostUsesPage(limit: Int, offset: Int): HostKeyUsePage!
+  createdByUser: NodeRevisionEditor
+  data: JSON
+  description: String
+  governedKind: EdgeGovernedKind
+  id: ID!
+  isRunnable: Boolean
+  loc: String!
+  name: String
+  priority: Int!
+  source: Node
+  sourceEdgeSetSeq: Int
+  target: Node
+  type: String!
+  updatedAt: DateTime
+  updatedByUser: NodeRevisionEditor
+  urn: String!
 }
 
-type AppKeyScope {
-  scope: String!
-  grantedAt: DateTime!
-  grantedBy: ID!
-  hostId: String
+enum EdgeGovernedKind {
+  COMMENT_ANCHOR
+  COMMENT_REPLY
+  INCLUDE
+}
+
+enum EmbeddingSource {
+  abstract
+  both
+  contentChunks
+}
+
+type ExchangeConnection {
+  createdAt: DateTime!
+  displayName: String
+  id: ID!
+  lastError: String
+  lastSyncAt: DateTime
+  mailboxEmail: String!
+  organizationId: String!
+  provider: String!
+  syncEnabled: Boolean!
+  syncStatus: SyncStatus!
+  updatedAt: DateTime!
+  userId: String!
+}
+
+enum FindNodesMode {
+  hybrid
+  keyword
+  regex
+  vector
+}
+
+type FindNodesResult {
+  degraded: String
+  encryptedLeftOut: [String!]
+  hasMore: Boolean
+  hits: [NodeHit!]!
+  passages: [Passage!]!
+  reason: String
+  scope: SearchScopeInfo
+  total: Int
+}
+
+type GlobalSearchHit {
+  description: String
+  entityType: SearchEntityType!
+  handle: String
+  id: ID!
+  matchedField: SearchField!
+  memoryId: ID
+  name: String
+  organizationId: ID
+  score: Float!
+  urn: String
+}
+
+type GlobalSearchResult {
+  degraded: [String!]!
+  hits: [GlobalSearchHit!]!
+  scope: SearchScopeInfo
+  total: Int!
 }
 
 type HostKeyUse {
-  id: ID!
-  hostId: String!
   action: String!
   actions: [String!]!
+  count: Int
+  hostId: String!
+  id: ID!
   operationId: ID
   operationIds: [ID!]!
-  count: Int
   refusedCode: String
   usedAt: DateTime!
 }
 
 type HostKeyUsePage {
+  hasMore: Boolean!
   items: [HostKeyUse!]!
   total: Int!
-  hasMore: Boolean!
 }
 
-type ExchangeConnection {
-  id: ID!
-  organizationId: String!
-  userId: String!
-  mailboxEmail: String!
-  displayName: String
-  provider: String!
-  syncEnabled: Boolean!
-  syncStatus: SyncStatus!
-  lastSyncAt: DateTime
-  lastError: String
-  createdAt: DateTime!
-  updatedAt: DateTime!
+enum IdentifyUserMethod {
+  SECRET
+  USER_ID
 }
 
-input OrganizationFilter {
-  memberOnly: Boolean
+input ImportNodeInput {
+  agentRef: ID
+  appRef: ID
+  authoredWith: AuthoredWithInput
+  content: String
+  contentType: String
+  loc: String
+  memoryRef: String
+  name: String
+  nodeType: String
+  nodeUrn: String
+  properties: JSON
+  taskArgs: JSON
+  taskRef: ID
+  url: String
+}
+
+type ImportNodeResult {
+  jobId: ID
+  node: Node
+  status: ImportNodeStatus!
+}
+
+enum ImportNodeStatus {
+  FETCH_PENDING
+  STORED
+}
+
+type IndexTruncated {
+  omittedChunks: Int!
+}
+
+type InheritedFrom {
+  agentId: ID!
+  agentUrn: String!
+}
+
+enum InstallMethod {
+  DERIVED
+  ROW
+}
+
+type InstallationPolicy {
+  maxMembers: String!
+  memberRoles: [String!]!
+}
+
+scalar JSON
+
+enum LintKind {
+  BROKEN_INCLUDE
+  NO_QUALIFYING_REVISION
+  PINNED_NEWER_APPROVED
+  POLICY_OVERRIDE
+  RECOMPILE_AVAILABLE
+  RETIRED_TARGET
+  SIGNING_NOT_CHECKED
+  WORKER_LINK_MISSING
+}
+
+type LintWarning {
+  kind: LintKind!
+  newerRevision: Int
+  overriddenNodeLoc: String
+  pinnedRevision: Int
+  position: Int!
+  targetUrn: String
+  text: String!
+  workerField: String
+}
+
+type LintWarningPage {
+  items: [LintWarning!]!
+  nextCursor: String
+  total: Int!
 }
 
 type MemoriesPage {
@@ -754,80 +729,353 @@ type MemoriesPage {
   total: Int!
 }
 
+type Memory {
+  acceptsUploads: Boolean!
+  agent: Agent
+  anonymousExpiresAt: DateTime
+  app: App
+  appId: ID
+  appLinksPage(limit: Int, offset: Int): MemoryAppLinksPage
+  canDelete: Boolean
+  canSeeShares: Boolean!
+  canWrite: Boolean
+  category0: String
+  category1: String
+  category2: String
+  chunkOverlap: Int
+  chunkTokens: Int
+  class: MemoryClass!
+  config: MemoryConfig
+  createdAt: DateTime!
+  data: JSON
+  description: String
+  effectiveMaxRevCount: Int!
+  embeddingSource: EmbeddingSource!
+  forceFixedSize: Boolean!
+  heroUrl: String
+  homeUrl: String
+  iconUrl: String
+  id: ID!
+  isEncrypted: Boolean!
+  lastSyncReport: String
+  lastSyncedAt: DateTime
+  license: String
+  listedOnMarketplace: Boolean!
+  maxRevCount: Int!
+  members: [MemoryMember!]!
+  myShare: MemoryShare
+  name: String!
+  organization: Organization
+  organizationId: String
+  ownerUserId: ID
+  pendingEdgeCount: Int!
+  portalUrl: String
+  readBranch: String
+  schema: JSON
+  shareable: Boolean!
+  shares: [MemoryShare!]!
+  shortDescription: String
+  source: String
+  subscriptions: [MemorySubscription!]!
+  syncError: String
+  syncStatus: SyncStatus!
+  tags: [String!]!
+  updatedAt: DateTime!
+  urn: String!
+  userId: ID
+  userMemoryOfAgentId: String
+  vectorIndex: MemoryVectorIndex
+  vectorIndexEnabled: Boolean!
+  vectorIndexEncryptedAckAt: DateTime
+  visibility: MemoryVisibility
+  writeBranch: String
+}
+
+type MemoryAppLink {
+  active: Boolean!
+  app: App
+  attachedByHandle: String
+  attachedById: ID
+  createdAt: DateTime!
+  linkHandle: String!
+}
+
+type MemoryAppLinksPage {
+  items: [MemoryAppLink!]!
+  total: Int!
+}
+
+enum MemoryClass {
+  app
+  group
+  knowledge
+  personal
+  private
+  system
+}
+
+type MemoryConfig {
+  createdAt: DateTime
+  createdBy: ID
+  defaultSkips: [MemoryConfigDefaultSkip!]!
+  id: ID
+  memoryId: ID!
+  rules: [NodeRoleRule!]!
+  updatedAt: DateTime
+  updatedBy: ID
+}
+
+type MemoryConfigDefaultSkip {
+  createdAt: DateTime!
+  field: String!
+  reason: String!
+  ref: String
+  refState: NodeRoleRuleRefState!
+  role: String!
+  sourceTemplate: NodeRoleRuleSourceTemplate
+}
+
 input MemoryFilter {
   memoryClasses: [MemoryClass!]
-  visibility: MemoryVisibility
+  ownedByMe: Boolean
   sharedWithMe: Boolean
-  ownedByMe: Boolean
+  visibility: MemoryVisibility
 }
 
-type AppsPage {
-  items: [App!]!
-  total: Int!
+type MemoryMember {
+  createdAt: DateTime!
+  createdBy: String
+  memory: Memory
+  role: MemoryMemberRole!
+  updatedAt: DateTime
+  updatedBy: String
+  user: User!
 }
 
-input AppFilter {
-  ownedByMe: Boolean
-  agentRef: ID
+enum MemoryMemberRole {
+  owner
+  reader
+  writer
 }
 
-type GlobalSearchResult {
-  scope: SearchScopeInfo
-  hits: [GlobalSearchHit!]!
-  total: Int!
-  degraded: [String!]!
+type MemoryShare {
+  createdAt: DateTime!
+  createdBy: String
+  ended: Boolean!
+  endsAt: DateTime
+  grantee: User!
+  grantor: User!
+  memory: Memory
+  role: MemoryShareRole!
+  updatedAt: DateTime
+  updatedBy: String
 }
 
-type SearchScopeInfo {
-  kind: String!
-  source: String!
-  label: String!
-  ownerUrn: String
-  memoryUrns: [String!]!
-  droppedCount: Int!
+enum MemoryShareRole {
+  reader
+  writer
 }
 
-type GlobalSearchHit {
-  entityType: SearchEntityType!
+type MemorySubscription {
+  activated: Boolean!
+  createdAt: DateTime!
   id: ID!
-  urn: String
-  name: String
+  memory: Memory!
+  organization: Organization
+  role: Role!
+}
+
+type MemoryVectorIndex {
+  failed: Int!
+  indexed: Int!
+  lastError: String
+  lastErrorAt: DateTime
+  waiting: Int!
+}
+
+enum MemoryVisibility {
+  GROUP
+  ORGANIZATION
+  PUBLIC
+}
+
+type Mutation {
+  importNode(input: ImportNodeInput!): ImportNodeResult!
+  runTask(agentRef: ID, appRef: ID, args: JSON, nodeRef: String!, runAsSelf: Boolean): String!
+}
+
+type Node {
+  abstract: String
+  abstractOriginHash: String
+  actionUrn: String @deprecated(reason: "Use eventCodeUrn: the same value. The hrn:action type word was renamed to hrn:eventcode (#3669).")
+  aiAgent: String
+  alias: String
+  approvalStatus: NodeApprovalStatus!
+  asComment: Comment
+  asset: Asset
+  authorship: NodeAuthorship
+  commentSummary: CommentSummary!
+  content(raw: Boolean): String
+  contentValidation: NodeContentValidationStatus!
+  createdAt: DateTime!
+  createdByAgent: ActorRef
+  createdByUser: NodeRevisionEditor
+  createdByWorker: ActorRef
+  data: JSON
+  deletedAt: DateTime
   description: String
-  matchedField: SearchField!
-  score: Float!
-  memoryId: ID
-  organizationId: ID
-  handle: String
+  edgeSetSeq: Int
+  embeddingAttempts: Int!
+  embeddingError: String
+  embeddingFailedAt: DateTime
+  embeddingPendingAt: DateTime
+  eventCodeUrn: String
+  id: ID!
+  incomingEdges: [Edge!]!
+  indexTruncated: IndexTruncated
+  inheritedFrom: InheritedFrom
+  isLink: Boolean!
+  isPlaceholder: Boolean!
+  isRunnable: Boolean
+  lintWarnings(after: String, first: Int = 50): LintWarningPage
+  llmModel: String
+  loc: String!
+  memory: Memory
+  memoryId: String!
+  moveEdgeUrnChanges: [NodeMoveEdgeUrnChange!]
+  moveLinkWarnings: [NodeMoveLinkWarning!]
+  name: String!
+  nodeType: String!
+  objectType: String
+  outgoingEdges: [Edge!]!
+  ownerRepo: String
+  portalUrl: String
+  properties: JSON
+  revision: Int!
+  revisionBytes: String
+  role: String
+  seq: Int
+  signatureStatus: NodeSignatureStatus!
+  signingRequests(first: Int = 20, state: SigningRequestState): [SigningRequest!]! @deprecated(reason: "Use signingRequestsPage for hasMore and nextCursor.")
+  signingRequestsPage(after: String, first: Int = 20, offset: Int, state: SigningRequestState): SigningRequestsPage!
+  specLint: [SpecLintFinding!]
+  storedBytes: Int
+  tags: [String!]!
+  tokens: Int
+  updatedAt: DateTime!
+  updatedByAgent: ActorRef
+  updatedByUser: NodeRevisionEditor
+  updatedByWorker: ActorRef
+  updatedUsing: NodeUpdatedUsing
+  urn: String!
+  validationTasks: NodeValidationTaskSet
 }
 
-enum SearchEntityType {
-  organization
-  memory
-  node
-  agent
-  app
-  aiServiceConfig
-  user
-  agentTask
+type NodeApproval {
+  approvedAt: DateTime!
+  approvedBy: NodeRevisionEditor
+  approvedByInfo: String
+  hash: String!
+  revision: Int!
 }
 
-enum SearchField {
-  urn
-  name
-  description
-  pk
+enum NodeApprovalState {
+  APPROVED
+  NOT_APPLICABLE
+  NOT_APPROVED
+  SUPERSEDED
+}
+
+type NodeApprovalStatus {
+  approval: NodeApproval
+  state: NodeApprovalState!
+}
+
+type NodeAuthorship {
+  authoredAt: DateTime!
+  human: NodeRevisionEditor
+  kind: NodeAuthorshipKind!
+  taskRef: String
+  taskRevision: Int
+}
+
+enum NodeAuthorshipKind {
+  HUMAN
+  TASK
+}
+
+enum NodeContentScope {
+  ALL
+  COMMENTS
+  CONTENT
+}
+
+enum NodeContentValidationAuthorCheck {
+  AUTHOR_UNKNOWN
+  CHECKED
+}
+
+enum NodeContentValidationOutcome {
+  ERROR
+  FAIL
+  PASS
+}
+
+type NodeContentValidationReport {
+  authorCheck: NodeContentValidationAuthorCheck
+  nodeRevision: Int!
+  outcome: NodeContentValidationOutcome!
+  reportedAt: DateTime!
+  validationTaskRef: String
+  validationTaskRevision: Int
+}
+
+enum NodeContentValidationState {
+  ERROR
+  FAIL
+  PASS
+  STALE
+  UNVALIDATED
+}
+
+type NodeContentValidationStatus {
+  latestReport: NodeContentValidationReport
+  state: NodeContentValidationState!
+}
+
+enum NodeField {
+  abstract
+  alias
   content
+  data
+  description
+  loc
+  name
+  properties
+  tags
 }
 
-type FindNodesResult {
-  hits: [NodeHit!]!
-  passages: [Passage!]!
-  total: Int
-  hasMore: Boolean
-  reason: String
-  degraded: String
-  encryptedLeftOut: [String!]
-  scope: SearchScopeInfo
+input NodeFilter {
+  allNodeTypes: Boolean
+  approvalState: NodeApprovalState
+  childrenOf: String
+  contentScope: NodeContentScope
+  createdBy: String
+  hasOpenThreads: Boolean
+  includeDeleted: Boolean
+  isRunnable: Boolean
+  locPrefix: String
+  locs: [String!]
+  memoryClasses: [MemoryClass!]
+  memoryRefs: [ID!]
+  nodeType: String
+  nodeTypes: [String!]
+  objectType: String
+  role: String
+  tags: [String!]
+  updatedAfter: String
+  updatedBefore: String
+  where: NodeWhereInput
 }
 
 type NodeHit {
@@ -836,104 +1084,31 @@ type NodeHit {
   vector: NodeVectorMeta
 }
 
-type Node {
-  deletedAt: DateTime
-  id: ID!
-  moveLinkWarnings: [NodeMoveLinkWarning!]
-  moveEdgeUrnChanges: [NodeMoveEdgeUrnChange!]
-  revision: Int!
-  edgeSetSeq: Int
-  storedBytes: Int
-  revisionBytes: String
-  authorship: NodeAuthorship
-  updatedUsing: NodeUpdatedUsing
-  contentValidation: NodeContentValidationStatus!
-  validationTasks: NodeValidationTaskSet
-  approvalStatus: NodeApprovalStatus!
-  signatureStatus: NodeSignatureStatus!
-  signingRequests(state: SigningRequestState, first: Int = 20): [SigningRequest!]! @deprecated(reason: "Use signingRequestsPage for hasMore and nextCursor.")
-  signingRequestsPage(state: SigningRequestState, first: Int = 20, after: String, offset: Int): SigningRequestsPage!
-  createdByWorker: ActorRef
-  createdByAgent: ActorRef
-  updatedByWorker: ActorRef
-  updatedByAgent: ActorRef
-  updatedByUser: NodeRevisionEditor
-  createdByUser: NodeRevisionEditor
-  commentSummary: CommentSummary!
-  asComment: Comment
-  memoryId: String!
-  nodeType: String!
-  objectType: String
-  loc: String!
-  urn: String!
-  portalUrl: String
-  inheritedFrom: InheritedFrom
-  isPlaceholder: Boolean!
-  isLink: Boolean!
-  name: String!
-  alias: String
-  description: String
-  abstract: String
-  abstractOriginHash: String
-  embeddingPendingAt: DateTime
-  embeddingFailedAt: DateTime
-  embeddingError: String
-  embeddingAttempts: Int!
-  indexTruncated: IndexTruncated
-  content(raw: Boolean): String
-  tokens: Int
-  tags: [String!]!
-  properties: JSON
-  data: JSON
-  seq: Int
-  ownerRepo: String
-  isRunnable: Boolean
-  role: String
-  llmModel: String
-  aiAgent: String
-  createdAt: DateTime!
-  updatedAt: DateTime!
-  memory: Memory
-  outgoingEdges: [Edge!]!
-  incomingEdges: [Edge!]!
-  asset: Asset
-  lintWarnings(first: Int = 50, after: String): LintWarningPage
-  specLint: [SpecLintFinding!]
-  eventCodeUrn: String
-  actionUrn: String @deprecated(reason: "Use eventCodeUrn: the same value. The hrn:action type word was renamed to hrn:eventcode (#3669).")
-}
-
-type NodeMoveLinkWarning {
-  nodeId: ID!
-  nodeLoc: String!
-  raw: String!
-  target: String!
-  status: NodeMoveLinkStatus!
-}
-
-enum NodeMoveLinkStatus {
-  MISSING
-  RETARGETED
-  AMBIGUOUS
-}
-
 type NodeMoveEdgeUrnChange {
   edgeId: ID!
   previousUrn: String!
   urn: String!
 }
 
-type NodeAuthorship {
-  kind: NodeAuthorshipKind!
-  taskRef: String
-  taskRevision: Int
-  human: NodeRevisionEditor
-  authoredAt: DateTime!
+enum NodeMoveLinkStatus {
+  AMBIGUOUS
+  MISSING
+  RETARGETED
 }
 
-enum NodeAuthorshipKind {
-  TASK
-  HUMAN
+type NodeMoveLinkWarning {
+  nodeId: ID!
+  nodeLoc: String!
+  raw: String!
+  status: NodeMoveLinkStatus!
+  target: String!
+}
+
+input NodePropertySort {
+  as: NodeWhereCast
+  direction: SortDirection
+  field: NodeWhereColumn
+  path: [String!]!
 }
 
 type NodeRevisionEditor {
@@ -941,43 +1116,87 @@ type NodeRevisionEditor {
   urn: String
 }
 
+type NodeRoleRule {
+  authorTask: String
+  authorTaskId: ID
+  authorTaskState: NodeRoleRuleRefState!
+  createdAt: DateTime!
+  createdBy: ID
+  descriptionNode: String
+  descriptionNodeId: ID
+  descriptionNodeState: NodeRoleRuleRefState!
+  enabled: Boolean!
+  id: ID!
+  locked: Boolean!
+  revision: Int!
+  role: String!
+  sourceTemplate: NodeRoleRuleSourceTemplate
+  sourceTemplateId: ID
+  strictSubRoles: Boolean!
+  updatedAt: DateTime
+  updatedBy: ID
+  validateBy: ContentValidator
+  validationTask: String
+  validationTaskId: ID
+  validationTaskState: NodeRoleRuleRefState!
+  writers: NodeRoleWriters!
+}
+
+enum NodeRoleRuleRefState {
+  BROKEN
+  NONE
+  OK
+  UNREADABLE
+}
+
+type NodeRoleRuleSourceTemplate {
+  deleted: Boolean!
+  id: ID!
+  name: String!
+}
+
+enum NodeRoleWriters {
+  ADMIN
+  ALL
+  OWNER
+}
+
+type NodeSignature {
+  id: ID!
+  passkeyLabel: String!
+  passkeyRevokedAt: DateTime
+  payloadVersion: String!
+  revision: Int!
+  signer: NodeRevisionEditor
+  signingRequestId: ID!
+  state: SignatureState!
+  verifiedAt: DateTime!
+}
+
+type NodeSignatureStatus {
+  integrityProblems: Int!
+  signatures: [NodeSignature!]!
+  state: SignatureState
+}
+
+enum NodeSort {
+  loc
+  relevance
+  seq
+  updatedAt
+}
+
 type NodeUpdatedUsing {
+  reason: String
   taskRef: String
   taskRevision: Int
-  reason: String
 }
 
-type NodeContentValidationStatus {
-  state: NodeContentValidationState!
-  latestReport: NodeContentValidationReport
-}
-
-enum NodeContentValidationState {
-  UNVALIDATED
-  STALE
-  PASS
-  FAIL
-  ERROR
-}
-
-type NodeContentValidationReport {
-  nodeRevision: Int!
-  validationTaskRef: String
-  validationTaskRevision: Int
-  outcome: NodeContentValidationOutcome!
-  reportedAt: DateTime!
-  authorCheck: NodeContentValidationAuthorCheck
-}
-
-enum NodeContentValidationOutcome {
-  PASS
-  FAIL
-  ERROR
-}
-
-enum NodeContentValidationAuthorCheck {
-  CHECKED
-  AUTHOR_UNKNOWN
+type NodeValidationTaskEntry {
+  broken: Boolean!
+  revision: Int
+  taskId: ID
+  taskRef: String
 }
 
 type NodeValidationTaskSet {
@@ -986,567 +1205,236 @@ type NodeValidationTaskSet {
 }
 
 enum NodeValidationTaskSetState {
-  READY
-  NOT_CONFIGURED
   BROKEN
+  NOT_CONFIGURED
+  READY
   UNAVAILABLE
 }
 
-type NodeValidationTaskEntry {
-  broken: Boolean!
-  taskId: ID
-  taskRef: String
-  revision: Int
-}
-
-type NodeApprovalStatus {
-  state: NodeApprovalState!
-  approval: NodeApproval
-}
-
-enum NodeApprovalState {
-  NOT_APPLICABLE
-  NOT_APPROVED
-  APPROVED
-  SUPERSEDED
-}
-
-type NodeApproval {
-  revision: Int!
-  approvedBy: NodeRevisionEditor
-  approvedByInfo: String
-  approvedAt: DateTime!
-  hash: String!
-}
-
-type NodeSignatureStatus {
-  state: SignatureState
-  signatures: [NodeSignature!]!
-  integrityProblems: Int!
-}
-
-enum SignatureState {
-  CURRENT
-  EARLIER
-  PENDING
-  CANCELLED
-  NOT_APPLICABLE
-  ENDED_ENCRYPTED_MEMORY
-}
-
-type NodeSignature {
-  id: ID!
-  signer: NodeRevisionEditor
-  passkeyLabel: String!
-  passkeyRevokedAt: DateTime
-  revision: Int!
-  verifiedAt: DateTime!
-  signingRequestId: ID!
-  payloadVersion: String!
-  state: SignatureState!
-}
-
-type SigningRequest {
-  id: ID!
-  nodeId: ID!
-  nodeUrn: String
-  revision: Int!
-  approvalHash: String!
-  payloadVersion: String!
-  state: SigningRequestState!
-  namedSigner: NodeRevisionEditor
-  requestedBy: SigningRequester!
-  createdAt: DateTime!
-  expiresAt: DateTime!
-  endedAt: DateTime
-  signature: NodeSignature
-  ceremonyUrl: String!
-}
-
-enum SigningRequestState {
-  OPEN
-  COMPLETED
-  DECLINED
-  EXPIRED
-  STALE
-  WITHDRAWN
-}
-
-type SigningRequester {
-  userId: ID
-  appId: ID
-  workerId: ID
-  sessionId: ID
-}
-
-type SigningRequestsPage {
-  items: [SigningRequest!]!
-  total: Int!
-  hasMore: Boolean!
-  nextCursor: String
-}
-
-type ActorRef {
-  id: ID!
-  name: String!
-  handle: String
-  urn: String
-}
-
-type CommentSummary {
-  oldestOpenThreadAt: DateTime
-  openThreads: Int!
-  resolvedThreads: Int!
-  comments: Int!
-  viewerOpenThreadId: ID
-}
-
-type Comment {
-  id: ID!
-  urn: String!
-  portalUrl: String
-  target: CommentTargetRef!
-  threadRootId: ID
-  isTopLevel: Boolean!
-  anchorRevision: Int!
-  anchorApprovalHash: String
-  anchorIsCurrent: Boolean!
-  quote: String
-  body: String
-  state: CommentThreadState
-  deleted: Boolean!
-  deletedAt: DateTime
-  deletedBy: CommentActorRef
-  resolvedAt: DateTime
-  resolvedBy: CommentActorRef
-  author: CommentAuthor!
-  viewerIsAuthor: Boolean!
-  provenanceUser: CommentActorRef
-  createdAt: DateTime!
-  updatedAt: DateTime
-  editedAt: DateTime
-  editedBy: CommentActorRef
-  revSeq: Int!
-}
-
-type CommentTargetRef {
-  id: ID!
-  urn: String!
-  name: String!
-  nodeType: String!
-  revSeq: Int!
-}
-
-enum CommentThreadState {
-  OPEN
-  RESOLVED
-}
-
-type CommentActorRef {
-  id: ID!
-  name: String
-  handle: String
-  urn: String
-}
-
-type CommentAuthor {
-  kind: CommentAuthorKind!
-  worker: CommentActorRef
-  user: CommentActorRef
-  agent: CommentActorRef
-  app: CommentActorRef
-}
-
-enum CommentAuthorKind {
-  WORKER
-  USER
-  USER_AGENT
-  APP
-}
-
-type InheritedFrom {
-  agentId: ID!
-  agentUrn: String!
-}
-
-type IndexTruncated {
-  omittedChunks: Int!
-}
-
-type Edge {
-  id: ID!
-  source: Node
-  target: Node
-  urn: String!
-  loc: String!
-  name: String
-  description: String
-  isRunnable: Boolean
-  condition: JSON
-  priority: Int!
-  type: String!
-  data: JSON
-  governedKind: EdgeGovernedKind
-  createdAt: DateTime!
-  updatedAt: DateTime
-  createdByUser: NodeRevisionEditor
-  updatedByUser: NodeRevisionEditor
-  sourceEdgeSetSeq: Int
-}
-
-enum EdgeGovernedKind {
-  INCLUDE
-  COMMENT_ANCHOR
-  COMMENT_REPLY
-}
-
-type Asset {
-  id: ID!
-  memoryId: ID!
-  filename: String!
-  mimeType: String!
-  sizeBytes: Int!
-  scanStatus: AssetScanStatus!
-  scanSignature: String
-  description: String
-  uploadedAt: DateTime!
-  uploadedBy: ID
-  deletedAt: DateTime
-  urn: String!
-  publicUrl: String
-  publicLinkEnabled: Boolean!
-  canManagePublicLink: Boolean!
-  publicLinkAvailable: Boolean!
-}
-
-enum AssetScanStatus {
-  PENDING
-  CLEAN
-  BLOCKED
-}
-
-type LintWarningPage {
-  items: [LintWarning!]!
-  total: Int!
-  nextCursor: String
-}
-
-type LintWarning {
-  kind: LintKind!
-  position: Int!
-  text: String!
-  targetUrn: String
-  pinnedRevision: Int
-  newerRevision: Int
-  overriddenNodeLoc: String
-  workerField: String
-}
-
-enum LintKind {
-  RECOMPILE_AVAILABLE
-  POLICY_OVERRIDE
-  RETIRED_TARGET
-  NO_QUALIFYING_REVISION
-  PINNED_NEWER_APPROVED
-  SIGNING_NOT_CHECKED
-  BROKEN_INCLUDE
-  WORKER_LINK_MISSING
-}
-
-type SpecLintFinding {
-  citation: String!
-  rule: SpecLintRule!
-  severity: SpecLintSeverity!
-  message: String!
-  sentence: String
-  line: Int
-}
-
-enum SpecLintRule {
-  RULE_WHY_MISSING
-  RULE_WHY_EMPTY
-  BODY_END_UNTERMINATED
-  BODY_END_NOT_CHECKED
-  LIMIT_WITHOUT_REASON
-}
-
-enum SpecLintSeverity {
-  ERROR
-  WARNING
-}
-
 type NodeVectorMeta {
-  similarity: Float
-  model: String
-  chunkIndex: Int
-  offsets: [Int!]
   abstractStale: Boolean
+  chunkIndex: Int
+  model: String
+  offsets: [Int!]
+  similarity: Float
   source: String
 }
 
-type Passage {
-  parentNodeId: ID!
-  parentNodeUrn: String!
-  chunkIndex: Int!
-  charStart: Int!
-  charEnd: Int!
-  text: String
-  score: Float!
+enum NodeWhereCast {
+  boolean
+  datetime
+  number
+  text
 }
 
-enum FindNodesMode {
-  keyword
-  vector
-  hybrid
-  regex
-}
-
-input NodeFilter {
-  memoryRefs: [ID!]
-  memoryClasses: [MemoryClass!]
-  nodeType: String
-  nodeTypes: [String!]
-  allNodeTypes: Boolean
-  contentScope: NodeContentScope
-  objectType: String
-  tags: [String!]
-  isRunnable: Boolean
-  hasOpenThreads: Boolean
-  role: String
-  locPrefix: String
-  childrenOf: String
-  locs: [String!]
-  createdBy: String
-  updatedAfter: String
-  updatedBefore: String
-  includeDeleted: Boolean
-  where: NodeWhereInput
-  approvalState: NodeApprovalState
-}
-
-enum NodeContentScope {
-  CONTENT
-  COMMENTS
-  ALL
+enum NodeWhereColumn {
+  data
+  properties
 }
 
 input NodeWhereInput {
   and: [NodeWhereInput!]
-  or: [NodeWhereInput!]
-  not: NodeWhereInput
-  field: NodeWhereColumn
-  path: [String!]
   as: NodeWhereCast
+  between: [JSON!]
+  contains: JSON
   eq: JSON
-  ne: JSON
+  exists: Boolean
+  field: NodeWhereColumn
+  gt: JSON
+  gte: JSON
   in: [JSON!]
   lt: JSON
   lte: JSON
-  gt: JSON
-  gte: JSON
-  between: [JSON!]
-  exists: Boolean
-  contains: JSON
+  ne: JSON
+  not: NodeWhereInput
+  or: [NodeWhereInput!]
+  path: [String!]
 }
 
-enum NodeWhereColumn {
-  properties
-  data
-}
-
-enum NodeWhereCast {
-  text
-  number
-  datetime
-  boolean
-}
-
-enum NodeField {
-  name
-  alias
-  loc
-  tags
-  description
-  abstract
-  content
-  properties
-  data
-}
-
-enum NodeSort {
-  relevance
-  loc
-  seq
-  updatedAt
-}
-
-input NodePropertySort {
-  path: [String!]!
-  field: NodeWhereColumn
-  as: NodeWhereCast
-  direction: SortDirection
-}
-
-enum SortDirection {
-  asc
-  desc
-}
-
-enum SearchGranularity {
-  node
-  chunk
-}
-
-type AppRun {
-  id: ID!
-  urn: String
-  organizationId: ID
-  ownerUserId: ID
-  appId: ID!
-  agentId: ID
-  userId: ID
-  triggerKind: AppRunTriggerKind!
-  triggerId: ID
-  entryNodeUrn: String!
-  eventData: JSON
-  data: JSON
-  hops: JSON
-  spawn: JSON
-  policy: JSON
-  budgetTokens: Int
-  budgetActions: Int
-  tokensSpent: Int
-  actionsSpent: Int
-  costMicroCents: String
-  correctedCostMicroCents: String
-  failureReason: AppRunFailureReason
-  scope: SearchScopeInfo
-  register: [RegisterViewRow!]!
-  budgetTokensInitial: Int
-  budgetActionsInitial: Int
-  status: AppRunStatus!
-  curNodeUrn: String
-  parentRunId: ID
-  failure: JSON
-  timeoutMs: Int
-  attempts: Int!
-  startedAt: DateTime
-  finishedAt: DateTime
+type OrgMember {
+  canInvite: Boolean!
   createdAt: DateTime!
-  createdBy: String
-  app: App
-  agent: Agent
-  user: User
-  entryNode: Node
-  servedPrompt: ServedPrompt
-}
-
-enum AppRunTriggerKind {
-  SCHEDULE
-  WEBHOOK
-  MANUAL
-  INTEGRATION
-  SPAWN
-}
-
-type AppRunFailureReason {
-  kind: String!
-  summary: String!
-  whoCanFix: String!
-  nextStep: String!
-}
-
-type RegisterViewRow {
-  entry: RegisterEntry!
-  namedBy: RegisterNamedBy!
-  channel: RegisterViewChannel!
-  lastSeenSeq: Int
-  canRead: Boolean!
-  canPost: Boolean
-  disclosure: RegisterDisclosure
-  attendeeUrn: String
-}
-
-type RegisterEntry {
   id: ID!
-  ownerType: RegisterOwnerType!
-  ownerId: ID!
-  organizationId: ID
-  appId: ID
-  channelId: ID!
-  channel: Channel
-  attendeeWorkerId: ID
-  attendeeAgentId: ID
-  attendeeUrn: String
-  role: RegisterRole!
-  mentionOnly: Boolean!
-  installDefault: Boolean!
-  description: String
+  role: Role
+  user: User!
+}
+
+type Organization {
+  agentOrgGrants: [AgentOrgGrant!]!
+  agents: [Agent!]!
+  apps: [App!]!
   createdAt: DateTime!
-  updatedAt: DateTime
-}
-
-enum RegisterOwnerType {
-  ORGANIZATION
-  APP
-}
-
-enum RegisterRole {
-  WATCH
-  POST
-  BOTH
-}
-
-enum RegisterNamedBy {
-  WORKER
-  AGENT
-  EVERYONE
-}
-
-type RegisterViewChannel {
+  exchangeConnections: [ExchangeConnection!]!
+  githubAppId: String
+  githubInstallationId: Int
+  hasGithubAppPrivateKey: Boolean!
   id: ID!
+  listedOnMarketplace: Boolean!
+  members: [OrgMember!]!
+  memories: [Memory!]!
   name: String!
-  kind: ChannelKind!
-  loc: String!
-  hostMemoryUrn: String
-  hostMemoryId: ID
-  lastSeq: Int!
-  lastMessageAt: DateTime
-  deleted: Boolean!
+  policy: JSON
+  subscriptions: [MemorySubscription!]!
+  updatedAt: DateTime!
+  urn: String!
+}
+
+input OrganizationFilter {
+  memberOnly: Boolean
+}
+
+type OrganizationsPage {
+  items: [Organization!]!
+  total: Int!
+}
+
+type Passage {
+  charEnd: Int!
+  charStart: Int!
+  chunkIndex: Int!
+  parentNodeId: ID!
+  parentNodeUrn: String!
+  score: Float!
+  text: String
+}
+
+type Query {
+  appNodes(appRef: ID!, filter: NodeFilter, limit: Int): [Node!]!
+  appRun(ref: ID!): AppRun
+  apps(filter: AppFilter, limit: Int, offset: Int, orgRef: ID): AppsPage!
+  findNodes(appRef: ID, expand: Int, fields: [NodeField!], filter: NodeFilter, granularity: SearchGranularity, limit: Int, minScore: Float, mode: FindNodesMode, offset: Int, orgRef: ID, query: String, scope: String, sort: NodeSort, sortProperty: NodePropertySort): FindNodesResult!
+  globalSearch(appRef: ID, entityTypes: [SearchEntityType!], fields: [SearchField!], limit: Int, offset: Int, orgRef: ID, query: String!, scope: String): GlobalSearchResult!
+  memories(filter: MemoryFilter, limit: Int, offset: Int, orgRef: ID): MemoriesPage!
+  organizations(filter: OrganizationFilter, limit: Int, offset: Int): OrganizationsPage!
+}
+
+type RegisterDefaults {
+  mentionOnly: Boolean!
 }
 
 enum RegisterDisclosure {
-  HOST_MEMORY_NOT_READABLE
-  HOST_MEMORY_NOT_WRITABLE
   CHANNEL_DELETED
   DRIVER_NOT_PARTICIPANT
-  UNKNOWN_ACTOR
+  HOST_MEMORY_NOT_READABLE
+  HOST_MEMORY_NOT_WRITABLE
   IMPERSONATION
+  UNKNOWN_ACTOR
 }
 
-enum AppRunStatus {
-  PENDING
-  RUNNING
-  COMPLETED
-  FAILED
-  TIMED_OUT
-  CANCELLED
+type RegisterEntry {
+  appId: ID
+  attendeeAgentId: ID
+  attendeeUrn: String
+  attendeeWorkerId: ID
+  channel: Channel
+  channelId: ID!
+  createdAt: DateTime!
+  description: String
+  id: ID!
+  installDefault: Boolean!
+  mentionOnly: Boolean!
+  organizationId: ID
+  ownerId: ID!
+  ownerType: RegisterOwnerType!
+  role: RegisterRole!
+  updatedAt: DateTime
+}
+
+enum RegisterNamedBy {
+  AGENT
+  EVERYONE
+  WORKER
+}
+
+enum RegisterOwnerType {
+  APP
+  ORGANIZATION
+}
+
+enum RegisterRole {
+  BOTH
+  POST
+  WATCH
+}
+
+type RegisterViewChannel {
+  deleted: Boolean!
+  hostMemoryId: ID
+  hostMemoryUrn: String
+  id: ID!
+  kind: ChannelKind!
+  lastMessageAt: DateTime
+  lastSeq: Int!
+  loc: String!
+  name: String!
+}
+
+type RegisterViewRow {
+  attendeeUrn: String
+  canPost: Boolean
+  canRead: Boolean!
+  channel: RegisterViewChannel!
+  disclosure: RegisterDisclosure
+  entry: RegisterEntry!
+  lastSeenSeq: Int
+  namedBy: RegisterNamedBy!
+}
+
+enum Role {
+  ADMIN
+  BILLING
+  CONTRIBUTOR
+  OWNER
+  READER
+}
+
+enum SearchEntityType {
+  agent
+  agentTask
+  aiServiceConfig
+  app
+  memory
+  node
+  organization
+  user
+}
+
+enum SearchField {
+  content
+  description
+  name
+  pk
+  urn
+}
+
+enum SearchGranularity {
+  chunk
+  node
+}
+
+type SearchScopeInfo {
+  droppedCount: Int!
+  kind: String!
+  label: String!
+  memoryUrns: [String!]!
+  ownerUrn: String
+  source: String!
 }
 
 type ServedPrompt {
-  currentLint(first: Int = 50, after: String): LintWarningPage
+  compiledContentHash: String!
+  compiledNodeId: ID!
+  currentLint(after: String, first: Int = 50): LintWarningPage
   id: ID!
   kind: ServedPromptKind!
-  pointerLevel: ServedPromptPointerLevel!
-  compiledNodeId: ID!
-  servedRevSeq: Int!
-  provenanceRevSeq: Int!
-  compiledContentHash: String!
   ordinal: Int!
-  variables: JSON!
-  servedAt: DateTime!
-  pruned: Boolean!
+  pointerLevel: ServedPromptPointerLevel!
   provenance(limit: Int, offset: Int): ServedPromptProvenancePage!
+  provenanceRevSeq: Int!
+  pruned: Boolean!
+  servedAt: DateTime!
+  servedRevSeq: Int!
+  variables: JSON!
 }
 
 enum ServedPromptKind {
@@ -1555,48 +1443,160 @@ enum ServedPromptKind {
   RUN
 }
 
+enum ServedPromptPointerLevel {
+  AGENT
+  APP_AGENT
+  WORKER
+}
+
+type ServedPromptProvenanceEntry {
+  hash: String!
+  nodeId: ID!
+  pruned: Boolean!
+  revSeq: Int!
+}
+
 type ServedPromptProvenancePage {
   items: [ServedPromptProvenanceEntry!]!
   total: Int!
 }
 
-type ServedPromptProvenanceEntry {
+type SharedOrganization {
+  id: ID!
+  name: String!
+  urn: String!
+}
+
+type SharedOrganizationsPage {
+  items: [SharedOrganization!]!
+  total: Int!
+}
+
+enum SignatureState {
+  CANCELLED
+  CURRENT
+  EARLIER
+  ENDED_ENCRYPTED_MEMORY
+  NOT_APPLICABLE
+  PENDING
+}
+
+type SigningRequest {
+  approvalHash: String!
+  ceremonyUrl: String!
+  createdAt: DateTime!
+  endedAt: DateTime
+  expiresAt: DateTime!
+  id: ID!
+  namedSigner: NodeRevisionEditor
   nodeId: ID!
-  revSeq: Int!
-  hash: String!
-  pruned: Boolean!
-}
-
-type ImportNodeResult {
-  status: ImportNodeStatus!
-  node: Node
-  jobId: ID
-}
-
-enum ImportNodeStatus {
-  STORED
-  FETCH_PENDING
-}
-
-input ImportNodeInput {
-  authoredWith: AuthoredWithInput
-  memoryRef: String
-  loc: String
   nodeUrn: String
-  url: String
-  content: String
-  contentType: String
-  name: String
-  nodeType: String
-  properties: JSON
-  taskRef: ID
-  taskArgs: JSON
-  appRef: ID
-  agentRef: ID
+  payloadVersion: String!
+  requestedBy: SigningRequester!
+  revision: Int!
+  signature: NodeSignature
+  state: SigningRequestState!
 }
 
-input AuthoredWithInput {
-  task: ID!
-  revision: Int
-  reason: String
+enum SigningRequestState {
+  COMPLETED
+  DECLINED
+  EXPIRED
+  OPEN
+  STALE
+  WITHDRAWN
+}
+
+type SigningRequester {
+  appId: ID
+  sessionId: ID
+  userId: ID
+  workerId: ID
+}
+
+type SigningRequestsPage {
+  hasMore: Boolean!
+  items: [SigningRequest!]!
+  nextCursor: String
+  total: Int!
+}
+
+enum SortDirection {
+  asc
+  desc
+}
+
+type SpecLintFinding {
+  citation: String!
+  line: Int
+  message: String!
+  rule: SpecLintRule!
+  sentence: String
+  severity: SpecLintSeverity!
+}
+
+enum SpecLintRule {
+  BODY_END_NOT_CHECKED
+  BODY_END_UNTERMINATED
+  LIMIT_WITHOUT_REASON
+  RULE_WHY_EMPTY
+  RULE_WHY_MISSING
+}
+
+enum SpecLintSeverity {
+  ERROR
+  WARNING
+}
+
+enum SweepMode {
+  APPLY
+  OBSERVE
+  OFF
+}
+
+enum SyncStatus {
+  ERROR
+  OK
+  PENDING
+  SYNCING
+}
+
+enum TickerReason {
+  EVERY_TICK
+  LIVE_CHECK
+  READ_TEAM_CHANNEL
+}
+
+enum TickerRelevance {
+  ALL
+  MENTIONS
+}
+
+type User {
+  appMemberships: [AppMember!]!
+  appleId: String
+  avatarUrl: String
+  email: String
+  externalAppId: String
+  externalId: String
+  githubId: Int
+  githubUsername: String
+  googleId: String
+  handle: String
+  id: ID!
+  identityProvider: String
+  linkedAt: DateTime
+  maxReferrals: Int
+  name: String
+  organizationMemberships: [UserOrganizationMembership!]!
+  organizationMembershipsWithheld: Boolean!
+  policy: JSON
+  roles: [Role!]!
+  sharedOrganizations(limit: Int, offset: Int): SharedOrganizationsPage
+  urn: String
+}
+
+type UserOrganizationMembership {
+  organization: Organization!
+  role: Role!
 }

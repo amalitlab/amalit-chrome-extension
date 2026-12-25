@@ -4,7 +4,8 @@ Everything needed to fill out the Web Store developer console listing for the
 **Hadron Chrome Extension**. Copy-paste the fields below; complete the checklist
 at the end.
 
-- **Status:** 🟢 LIVE — published v0.1.0.
+- **Status:** 🟢 LIVE.
+- **Published version:** `0.2.1` (read from the store listing's Details on 2026-12-25; the listing showed it updated July 7, 2026). Update this line when an upload goes live; `test/release.test.mjs` keeps `manifest.json` ahead of it.
 - **Store listing:** https://chromewebstore.google.com/detail/enmjdbkfbgakhgkbaihkjjdajdbpbood
 - **Store extension ID:** `enmjdbkfbgakhgkbaihkjjdajdbpbood` (assigned by the store; the
   published OAuth redirect is `https://enmjdbkfbgakhgkbaihkjjdajdbpbood.chromiumapp.org/`, which

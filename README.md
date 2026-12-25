@@ -27,7 +27,7 @@ Add it, pin the icon, click it, and **Sign in to Hadron**.
   Optional **App → task** to process the import.
 - **Tasks** — browse and run runnable task nodes.
 - **Memories** — browse your memories.
-- **Active-organization switcher** — scope every tab to one org.
+- **Active-organization switcher** — scope every tab to one org, or to **All organizations** (the default; the server has no personal organization).
 - **URN chips** everywhere — copy a node/memory URN or a shareable portal link in one click.
 - **OAuth login** against `srv.hadronmemory.com` via `chrome.identity.launchWebAuthFlow`.
 

@@ -5,33 +5,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildSchema, parse, validate, Kind } from 'graphql';
 import { getVariableValues } from 'graphql/execution/values.js';
+import { sent, api, calls } from './support/capture-operations.mjs';
 
 const schema = buildSchema(readFileSync(fileURLToPath(new URL('./server-schema.graphql', import.meta.url)), 'utf8'));
 
-// lib/api.js reads a token from chrome.storage and posts with fetch; capture what it would send.
-const sent = [];
-globalThis.chrome = { storage: { local: { get: async (key) => ({ [key]: 'tok' }), set: async () => {}, remove: async () => {} } } };
-globalThis.fetch = async (_url, init) => {
-  const body = JSON.parse(init.body);
-  sent.push(body);
-  // An empty envelope for every shape lib/api.js reads, so each operation finishes after one page.
-  return new Response(JSON.stringify({ data: { organizations: { items: [], total: 0 }, memories: { items: [], total: 0 }, apps: { items: [], total: 0 },
-    findNodes: { hits: [], total: 0 }, globalSearch: { hits: [], total: 0 }, appNodes: [], appRun: null, runTask: 'run1', importNode: { node: null, status: 'STORED', jobId: null } } }), { status: 200 });
-};
-const api = await import('../lib/api.js');
-
-// One call per operation, with the arguments the popup passes.
-const calls = {
-  listOrganizations: () => api.listOrganizations(),
-  listMemories: () => api.listMemories('org-1'),
-  listApps: () => api.listApps('org-1'),
-  listAppTasks: () => api.listAppTasks('app-1'),
-  runTask: () => api.runTask({ nodeRef: 'hrn:node:acme.com:kb:tasks:summarize', args: { a: 1 }, appRef: 'app-1', runAsSelf: true }),
-  getAppRun: () => api.getAppRun('run-1'),
-  globalSearch: () => api.globalSearch('q', { orgRef: 'org-1' }),
-  listTasks: () => api.listTasks('org-1'),
-  importNode: () => api.importNode({ memoryId: 'm1', loc: 'web:clip', name: 'n', url: 'https://example.com', properties: { a: 1 } }),
-};
 const notOperations = new Set(['UnauthorizedError']);
 
 test('every exported operation is covered by this test', () => {

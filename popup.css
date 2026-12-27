@@ -1,4 +1,4 @@
-/* Brand palette — Hadron spec cor:brd:010:01.
+/* Brand palette — Amalit spec cor:brd:010:01.
    Primary (cool blue) carries identity + chrome; warm accent (amber/orange)
    is reserved for CTAs, used sparingly. Neutrals stay gray. */
 :root {
@@ -395,3 +395,25 @@ code { font-size: 11px; background: var(--row-hover); padding: 1px 4px; border-r
   .btn-secondary { background: #2b2d35; border-color: #3a3d46; }
   .btn-secondary:hover { background: #343742; }
 }
+
+/* ── servers ────────────────────────────────────────────── */
+/* Popup: which server everything below belongs to. */
+.server-bar { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-bottom: 1px solid var(--border); }
+.server-bar label { color: var(--muted); font-size: 11px; }
+.server-bar select { flex: 1; min-width: 0; padding: 3px 6px; font-size: 12px; }
+
+/* The "Manage servers" page is a full tab that shares the popup's styles. */
+body.page { width: auto; max-width: 640px; margin: 0 auto; padding: 16px; font-size: 14px; }
+.page h1.title { font-size: 16px; margin: 0; }
+.page h2 { font-size: 14px; margin: 0 0 12px; }
+.server-list { list-style: none; margin: 12px 0 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; }
+.server-row { padding: 12px; }
+.server-row + .server-row { border-top: 1px solid var(--border); }
+.server-row .row-sub { font-size: 12px; margin-top: 2px; }
+.server-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.linkbtn:disabled { opacity: 0.5; cursor: default; }
+.linkbtn.danger { color: var(--err-fg); border-color: var(--err-fg); }
+.server-form { margin-top: 28px; }
+.page .hint { font-size: 12px; }
+.form-actions { display: flex; align-items: center; gap: 8px; }
+.form-actions .primary { width: auto; min-width: 120px; }

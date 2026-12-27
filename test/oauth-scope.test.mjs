@@ -4,13 +4,18 @@
 //
 // The server rule this depends on: amalit-server src/modules/auth/middleware/auth.ts `authContextAllowsOAuthSurface` admits an
 // `mcp`-only credential at the MCP surface only; `account` is accepted everywhere (spec
-// hrn:node:hadronmemory.com:specs:cor:aut:010:02 rules 2, 4 and 6). Every operation lib/api.js sends is a /graphql operation.
+// hrn:node:us.amalit.ai:specs:cor:aut:010:02 rules 2, 4 and 6). Every operation lib/api.js sends is a /graphql operation.
 // The refusal itself (an `mcp`-only token on /graphql) is pinned in the server, not here.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { OAUTH_SCOPE, STORAGE_KEYS, GRAPHQL_ENDPOINT } from '../lib/config.js';
+import { CREDENTIAL_KEYS, DEFAULT_SERVER, OAUTH_SCOPE } from '../lib/config.js';
+import { graphqlEndpoint, serverKey } from '../lib/servers.js';
+
+const SERVER = DEFAULT_SERVER.url;
+const GRAPHQL_ENDPOINT = graphqlEndpoint(SERVER);
+const STORAGE_KEYS = Object.fromEntries(Object.entries(CREDENTIAL_KEYS).map(([k, v]) => [k, serverKey(SERVER, v)]));
 
 const read = (f) => readFileSync(fileURLToPath(new URL(`../${f}`, import.meta.url)), 'utf8');
 
@@ -39,8 +44,8 @@ beforeEach(() => {
   globalThis.fetch = async (url, init) => {
     fetchCalls.push(String(url));
     const json = (o) => ({ ok: true, status: 200, json: async () => o });
-    if (String(url).includes('oauth-authorization-server')) return json({ authorization_endpoint: 'https://srv/oauth/authorize', token_endpoint: 'https://srv/oauth/token', registration_endpoint: 'https://srv/oauth/register' });
-    if (String(url).includes('oauth-protected-resource')) return json({ resource: 'https://srv/mcp' });
+    if (String(url).includes('oauth-authorization-server')) return json({ authorization_endpoint: `${SERVER}/oauth/authorize`, token_endpoint: `${SERVER}/oauth/token`, registration_endpoint: `${SERVER}/oauth/register` });
+    if (String(url).includes('oauth-protected-resource')) return json({ resource: `${SERVER}/mcp` });
     if (String(url).endsWith('/oauth/register')) return json({ client_id: 'cid' });
     if (String(url).endsWith('/oauth/token')) {
       const asked = new URL(authUrls.at(-1)).searchParams.get('scope');
@@ -56,13 +61,13 @@ test('the extension requests the scope /graphql accepts: account', () => {
 
 test('the authorize request carries exactly that scope', async () => {
   const oauth = await import('../lib/oauth.js');
-  await oauth.signIn();
+  await oauth.signIn(SERVER);
   assert.equal(new URL(authUrls[0]).searchParams.get('scope'), 'account');
 });
 
 test('a token the server grants the requested scope is stored together with that scope', async () => {
   const oauth = await import('../lib/oauth.js');
-  await oauth.signIn();
+  await oauth.signIn(SERVER);
   assert.equal(store[STORAGE_KEYS.token], 'hdr_user_new');
   assert.equal(store[STORAGE_KEYS.tokenScope], 'account');
 });
@@ -70,14 +75,14 @@ test('a token the server grants the requested scope is stored together with that
 test('a server that grants a narrower scope than asked fails the sign-in and stores no token', async () => {
   const oauth = await import('../lib/oauth.js');
   tokenResponse = () => ({ access_token: 'hdr_user_narrow', scope: 'mcp' });
-  await assert.rejects(oauth.signIn(), /narrower|mcp/i);
+  await assert.rejects(oauth.signIn(SERVER), /narrower|mcp/i);
   assert.equal(store[STORAGE_KEYS.token], undefined);
 });
 
 test('a response with no scope field is treated as narrower, not as granted', async () => {
   const oauth = await import('../lib/oauth.js');
   tokenResponse = () => ({ access_token: 'hdr_user_x' });
-  await assert.rejects(oauth.signIn());
+  await assert.rejects(oauth.signIn(SERVER));
   assert.equal(store[STORAGE_KEYS.token], undefined);
 });
 
@@ -96,30 +101,30 @@ test('scopeCoversRequest: missing, empty and narrower are stale; equal or wider 
 test('getAuthState: a token with no recorded scope (every sign-in before this fix) asks to sign in again', async () => {
   const oauth = await import('../lib/oauth.js');
   store[STORAGE_KEYS.token] = 'hdr_user_old';
-  assert.deepEqual(await oauth.getAuthState(), { signedIn: false, reauth: true });
+  assert.deepEqual(await oauth.getAuthState(SERVER), { signedIn: false, reauth: true });
 });
 
 test('getAuthState: a token recorded as mcp asks to sign in again; one recorded as account is signed in; none is signed out', async () => {
   const oauth = await import('../lib/oauth.js');
   store[STORAGE_KEYS.token] = 'hdr_user_old'; store[STORAGE_KEYS.tokenScope] = 'mcp';
-  assert.deepEqual(await oauth.getAuthState(), { signedIn: false, reauth: true });
+  assert.deepEqual(await oauth.getAuthState(SERVER), { signedIn: false, reauth: true });
   store[STORAGE_KEYS.tokenScope] = 'account';
-  assert.deepEqual(await oauth.getAuthState(), { signedIn: true, reauth: false });
+  assert.deepEqual(await oauth.getAuthState(SERVER), { signedIn: true, reauth: false });
   delete store[STORAGE_KEYS.token]; delete store[STORAGE_KEYS.tokenScope];
-  assert.deepEqual(await oauth.getAuthState(), { signedIn: false, reauth: false });
+  assert.deepEqual(await oauth.getAuthState(SERVER), { signedIn: false, reauth: false });
 });
 
 test('a stale token is used for no API call: the request is refused before anything is sent', async () => {
   const api = await import('../lib/api.js');
   store[STORAGE_KEYS.token] = 'hdr_user_old'; store[STORAGE_KEYS.tokenScope] = 'mcp';
-  await assert.rejects(api.listOrganizations(), (e) => e instanceof api.UnauthorizedError && e.reauth === true);
+  await assert.rejects(api.listOrganizations(SERVER), (e) => e instanceof api.UnauthorizedError && e.reauth === true);
   assert.equal(fetchCalls.filter((u) => u === GRAPHQL_ENDPOINT).length, 0, 'no /graphql call');
 });
 
 test('a current token still reaches /graphql', async () => {
   const api = await import('../lib/api.js');
   store[STORAGE_KEYS.token] = 'hdr_user_new'; store[STORAGE_KEYS.tokenScope] = 'account';
-  await api.listOrganizations();
+  await api.listOrganizations(SERVER);
   assert.equal(fetchCalls.filter((u) => u === GRAPHQL_ENDPOINT).length, 1);
 });
 
@@ -127,9 +132,9 @@ test('a signed-in sign-out removes the recorded scope with the token; a stale to
   const oauth = await import('../lib/oauth.js');
   const api = await import('../lib/api.js');
   store[STORAGE_KEYS.token] = 'hdr_user_old'; store[STORAGE_KEYS.tokenScope] = 'mcp';
-  await assert.rejects(api.listOrganizations());
+  await assert.rejects(api.listOrganizations(SERVER));
   assert.equal(store[STORAGE_KEYS.token], 'hdr_user_old', 'still there, so the sign-in line stays on the next open');
-  await oauth.signOut();
+  await oauth.signOut(SERVER);
   assert.equal(store[STORAGE_KEYS.token], undefined);
   assert.equal(store[STORAGE_KEYS.tokenScope], undefined);
 });
@@ -137,8 +142,8 @@ test('a signed-in sign-out removes the recorded scope with the token; a stale to
 test('the sign-in again replaces a stale token with a current one', async () => {
   const oauth = await import('../lib/oauth.js');
   store[STORAGE_KEYS.token] = 'hdr_user_old'; store[STORAGE_KEYS.tokenScope] = 'mcp';
-  await oauth.signIn();
-  assert.deepEqual(await oauth.getAuthState(), { signedIn: true, reauth: false });
+  await oauth.signIn(SERVER);
+  assert.deepEqual(await oauth.getAuthState(SERVER), { signedIn: true, reauth: false });
   assert.equal(store[STORAGE_KEYS.token], 'hdr_user_new');
 });
 
@@ -165,7 +170,7 @@ test('sign-in writes the token and its scope in ONE storage call, so no kill bet
   const sets = [];
   const realSet = chrome.storage.local.set;
   chrome.storage.local.set = async (o) => { sets.push(Object.keys(o)); return realSet(o); };
-  await oauth.signIn();
+  await oauth.signIn(SERVER);
   const withToken = sets.filter((k) => k.includes(STORAGE_KEYS.token));
   assert.equal(withToken.length, 1);
   assert.ok(withToken[0].includes(STORAGE_KEYS.tokenScope), `token and scope in one set: ${withToken[0]}`);
@@ -177,14 +182,14 @@ test('the token a call uses and the scope it was judged by come from ONE storage
   let reads = 0;
   const realGet = chrome.storage.local.get;
   chrome.storage.local.get = async (k) => { reads++; return realGet(k); };
-  await api.listOrganizations();
+  await api.listOrganizations(SERVER);
   assert.equal(reads, 1, `storage reads for one call: ${reads}`);
 });
 
 test('a refused narrow grant leaves no scope behind either', async () => {
   const oauth = await import('../lib/oauth.js');
   tokenResponse = () => ({ access_token: 'hdr_user_narrow', scope: 'mcp' });
-  await assert.rejects(oauth.signIn());
+  await assert.rejects(oauth.signIn(SERVER));
   assert.equal(store[STORAGE_KEYS.tokenScope], undefined);
 });
 

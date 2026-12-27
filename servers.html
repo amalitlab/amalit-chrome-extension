@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="popup.css" />
+    <title>Amalit servers</title>
+  </head>
+  <body class="page">
+    <header class="topbar">
+      <span class="brand">
+        <img src="icons/icon-32.png" alt="" class="logo" />
+        <h1 class="title">Amalit servers</h1>
+      </span>
+    </header>
+
+    <main class="view">
+      <p class="muted">Each server has its own account and sign-in. The popup shows one server at a time.</p>
+      <ul id="server-list" class="server-list"></ul>
+      <div id="list-status" class="status hidden" role="status" aria-live="polite"></div>
+
+      <form id="server-form" class="server-form" novalidate>
+        <h2 id="form-title">Add a server</h2>
+        <label class="field">
+          <span class="label">Server address</span>
+          <input id="server-url" type="text" placeholder="e.g. api.example.com" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span class="label">Name <span>(optional)</span></span>
+          <input id="server-name" type="text" placeholder="e.g. My company" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span class="label">Portal address <span>(optional)</span></span>
+          <input id="server-portal" type="text" placeholder="e.g. app.example.com" autocomplete="off" spellcheck="false" />
+        </label>
+        <p class="muted hint">
+          The portal is the server's website. Without it, links that open or copy a portal page are hidden.
+          Only add servers you trust: pages you import are sent to the server you import them to.
+        </p>
+        <div class="form-actions">
+          <button id="form-submit" type="submit" class="primary">Add server</button>
+          <button id="form-cancel" type="button" class="linkbtn hidden">Cancel</button>
+        </div>
+        <div id="form-status" class="status hidden" role="alert"></div>
+      </form>
+    </main>
+
+    <script type="module" src="servers.js"></script>
+  </body>
+</html>

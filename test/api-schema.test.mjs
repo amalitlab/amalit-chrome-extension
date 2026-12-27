@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildSchema, parse, validate, Kind } from 'graphql';
 import { getVariableValues } from 'graphql/execution/values.js';
-import { sent, api, calls, installStubs } from './support/capture-operations.mjs';
+import { SERVER, sent, api, calls, installStubs } from './support/capture-operations.mjs';
 installStubs();
 
 const schema = buildSchema(readFileSync(fileURLToPath(new URL('./server-schema.graphql', import.meta.url)), 'utf8'));
@@ -39,26 +39,26 @@ for (const [name, call] of Object.entries(calls)) {
 
 test('a scope reaches the wire under the server\'s argument name', async () => {
   sent.length = 0;
-  await api.listMemories('org-1');
+  await api.listMemories(SERVER, 'org-1');
   assert.equal(sent[0].variables.orgRef, 'org-1');
   sent.length = 0;
-  await api.globalSearch('q', { orgRef: 'org-1' });
+  await api.globalSearch(SERVER, 'q', { orgRef: 'org-1' });
   assert.equal(sent[0].variables.orgRef, 'org-1');
   sent.length = 0;
-  await api.listAppTasks('app-1');
+  await api.listAppTasks(SERVER, 'app-1');
   assert.equal(sent[0].variables.appRef, 'app-1');
 });
 
 test('no scope sends no scope (the All organizations path)', async () => {
   sent.length = 0;
-  await api.listMemories(null);
+  await api.listMemories(SERVER, null);
   assert.equal(sent[0].variables.orgRef, null);
 });
 
 test('runTask refuses early without a node reference, and runs without appRef (render only)', async () => {
-  await assert.rejects(() => api.runTask({ args: {} }), /node reference/);
+  await assert.rejects(() => api.runTask(SERVER, { args: {} }), /node reference/);
   sent.length = 0;
-  await api.runTask({ nodeRef: 'hrn:node:acme.com:kb:tasks:summarize' });
+  await api.runTask(SERVER, { nodeRef: 'hrn:node:acme.com:kb:tasks:summarize' });
   assert.equal(sent[0].variables.appRef, null);
   assert.equal(sent[0].variables.nodeRef, 'hrn:node:acme.com:kb:tasks:summarize');
 });
@@ -75,7 +75,7 @@ test('pagination (lib/api.js): total > limit takes the next page at the right of
     return new Response(JSON.stringify({ data: { memories: { items: offset === 0 ? rows(0, 200) : rows(200, 50), total: 250 } } }), { status: 200 });
   };
   try {
-    const all = await api.listMemories('org-1');
+    const all = await api.listMemories(SERVER, 'org-1');
     assert.equal(all.length, 250);
     assert.equal(new Set(all.map((m) => m.id)).size, 250);
     assert.deepEqual(sent.map((b) => [b.variables.limit, b.variables.offset]), [[200, 0], [200, 200]]);
@@ -98,7 +98,7 @@ test('pagination (lib/api.js): a server that never stops saying more stops at th
     return new Response(JSON.stringify({ data: { memories: { items: Array.from({ length: 200 }, (_, i) => ({ id: `${served}-${i}` })), total: 1e9 } } }), { status: 200 });
   };
   try {
-    const all = await api.listMemories(null);
+    const all = await api.listMemories(SERVER, null);
     assert.equal(served, 50);
     assert.equal(all.length, 50 * 200);
   } finally {

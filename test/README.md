@@ -30,3 +30,8 @@ pass on a query the server would refuse; that is how the queries it replaces wen
 ## `org-load.test.mjs`, `naming.test.mjs`
 
 The organization switcher's fetch-failure hint, and the `orgRef`/`appRef` names the popup uses for what it sends to the server.
+
+## `servers.test.mjs`
+
+Several servers: address checks, the list, tokens and stored choices staying with their own server, the worker using the server a
+message names, the move from single-server storage, and that every file the pages load is packaged.

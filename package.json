@@ -1,5 +1,5 @@
 {
-  "name": "hadron-chrome-extension",
+  "name": "amalit-chrome-extension",
   "private": true,
   "description": "Dev tooling only: nothing here ships in the extension zip (scripts/package.sh packages an explicit file list).",
   "type": "module",

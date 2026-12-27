@@ -11,8 +11,8 @@ const code = popup.replace(/'activeOrgId'/g, "'<stored-key>'").replace(/\bappId:
 
 test('the stored key keeps its name, so a choice saved before the rename survives the update', () => {
   assert.match(popup, /const ORG_STORAGE_KEY = 'activeOrgId';/);
-  assert.match(popup, /get\(ORG_STORAGE_KEY\)/);
-  assert.match(popup, /set\(\{ \[ORG_STORAGE_KEY\]: ref \}\)/);
+  assert.match(popup, /getServerValue\(ORG_STORAGE_KEY\)/);
+  assert.match(popup, /storeServerValue\(ORG_STORAGE_KEY, ref\)/);
 });
 
 test('the active organization is orgRef in the popup, not activeOrgId', () => {

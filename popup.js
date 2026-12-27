@@ -4,33 +4,21 @@
 // When opened outside an extension context (e.g. the dev preview), it falls
 // back to in-memory mock data so the layout can be inspected without Chrome.
 
-import { portalUrlForUrn, portalUrlForNode, PORTAL_URL } from './lib/config.js';
+import { IN_EXTENSION, sendToWorker } from './lib/bridge.js';
+import { DEFAULT_SERVER, portalUrlForUrn, portalUrlForNode } from './lib/config.js';
 import { loadOrgChoice, orgSelectOptions, showOrgHint, showOrgSelect } from './lib/orgs.js';
+import { serverHost, serverKey } from './lib/servers.js';
 import { parseDisplayUrn, buildResolverUrl, CANONICAL_SCHEME } from './lib/urn.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-const IN_EXTENSION =
-  typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id;
-
 // ── service-worker bridge (with mock fallback) ───────────────────────────────
 
+// Every message names the server on screen, so the worker never has to guess which one a request was meant for.
 function bg(type, extra = {}) {
   if (!IN_EXTENSION) return mockBg(type, extra);
-  return new Promise((resolve, reject) => {
-    chrome.runtime.sendMessage({ type, ...extra }, (resp) => {
-      if (chrome.runtime.lastError) {
-        return reject(new Error(chrome.runtime.lastError.message));
-      }
-      if (!resp || !resp.ok) {
-        const err = new Error(resp?.error || 'Request failed');
-        err.unauthorized = resp?.unauthorized;
-        return reject(err);
-      }
-      resolve(resp);
-    });
-  });
+  return sendToWorker(type, { server: activeServer.url, ...extra });
 }
 
 // Mock backend for the dev preview (no Chrome APIs). Returns representative
@@ -90,8 +78,15 @@ function mockBg(type, extra = {}) {
   const mockTaskRun = (e) =>
     e.taskUrn && e.appRef ? { ran: true, runId: 'run_mock', status: 'COMPLETED', failure: null } : { ran: false };
 
+  const mockServers = [
+    { ...DEFAULT_SERVER, builtIn: true, signedIn: true, access: true },
+    { url: 'https://api.example.com', name: 'Example Co', portalUrl: null, builtIn: false, signedIn: false, access: true },
+  ].map((s) => ({ ...s, active: s.url === (sessionStorage.getItem('mockServer') || DEFAULT_SERVER.url) }));
+  if (type === 'setActiveServer') sessionStorage.setItem('mockServer', extra.url);
+
   const data = {
-    getAuthState: { signedIn: true },
+    listServers: { servers: mockServers },
+    getAuthState: { signedIn: mockServers.find((s) => s.active).signedIn },
     signIn: { signedIn: true },
     signOut: { signedIn: false },
     listOrganizations: { organizations },
@@ -117,6 +112,52 @@ async function getActiveTab() {
   return tab || null;
 }
 
+// ── active server ────────────────────────────────────────────────────────────
+// The popup shows one server. Its accounts, organizations, memories and saved choices are its own, so switching reloads the
+// popup: nothing fetched from the previous server, and no answer still on its way, can end up under the new one.
+
+let activeServer = { ...DEFAULT_SERVER };
+const MANAGE_SERVERS = 'manage';
+
+async function initServers() {
+  const { servers } = await bg('listServers');
+  activeServer = servers.find((s) => s.active);
+  $('#server-select').replaceChildren(
+    ...servers.map((s) => new Option(`${s.name}${s.signedIn ? '' : '  ·  signed out'}`, s.url, false, s.active)),
+    new Option('Manage servers…', MANAGE_SERVERS),
+  );
+  $('#server-select').title = serverHost(activeServer.url);
+  // Before a sign-in, name the address and not only the label the user gave it.
+  $('#signin-server').textContent = `${activeServer.name} (${serverHost(activeServer.url)})`;
+}
+
+async function onServerChange() {
+  const sel = $('#server-select');
+  const chosen = sel.value;
+  if (chosen === MANAGE_SERVERS) {
+    sel.value = activeServer.url;
+    if (!IN_EXTENSION) return void (location.href = 'servers.html');
+    await chrome.runtime.openOptionsPage();
+    return window.close();
+  }
+  await bg('setActiveServer', { url: chosen });
+  location.reload();
+}
+
+/** One value saved for the active server. */
+async function getServerValue(name) {
+  const key = serverKey(activeServer.url, name);
+  return (await chrome.storage.local.get(key))[key];
+}
+async function storeServerValue(name, value) {
+  const key = serverKey(activeServer.url, name);
+  if (value) await chrome.storage.local.set({ [key]: value });
+  else await chrome.storage.local.remove(key);
+}
+
+const portalForUrn = (urn) => portalUrlForUrn(activeServer.portalUrl, urn);
+const portalForNode = (memoryId, nodeId) => portalUrlForNode(activeServer.portalUrl, memoryId, nodeId);
+
 // ── active organization ──────────────────────────────────────────────────────
 // The server read queries (memories/apps/globalSearch/findNodes) take an orgRef;
 // we scope every tab to the chosen org (or to none: "All organizations") and persist the choice locally.
@@ -129,13 +170,11 @@ let mockOrgRef = null; // preview-only persistence
 const ORG_STORAGE_KEY = 'activeOrgId';
 async function getStoredOrgRef() {
   if (!IN_EXTENSION) return mockOrgRef;
-  const o = await chrome.storage.local.get(ORG_STORAGE_KEY);
-  return o[ORG_STORAGE_KEY] || null;
+  return (await getServerValue(ORG_STORAGE_KEY)) || null;
 }
 async function storeOrgRef(ref) {
   if (!IN_EXTENSION) { mockOrgRef = ref; return; }
-  if (ref) await chrome.storage.local.set({ [ORG_STORAGE_KEY]: ref });
-  else await chrome.storage.local.remove(ORG_STORAGE_KEY);
+  await storeServerValue(ORG_STORAGE_KEY, ref);
 }
 
 // Sticky Import target memory: remember the last-picked memory so it's
@@ -143,13 +182,11 @@ async function storeOrgRef(ref) {
 let mockMemoryId = null; // preview-only persistence
 async function getStoredMemoryId() {
   if (!IN_EXTENSION) return mockMemoryId;
-  const o = await chrome.storage.local.get('importMemoryId');
-  return o.importMemoryId || null;
+  return (await getServerValue('importMemoryId')) || null;
 }
 async function storeMemoryId(id) {
   if (!IN_EXTENSION) { mockMemoryId = id; return; }
-  if (id) await chrome.storage.local.set({ importMemoryId: id });
-  else await chrome.storage.local.remove('importMemoryId');
+  await storeServerValue('importMemoryId', id);
 }
 
 // Sticky "prefix with today's date" preference: remembered across popup opens
@@ -173,23 +210,19 @@ let mockAppId = null; // preview-only persistence
 let mockTaskValue = null;
 async function getStoredApp() {
   if (!IN_EXTENSION) return mockAppId;
-  const o = await chrome.storage.local.get('importAppId');
-  return o.importAppId || null;
+  return (await getServerValue('importAppId')) || null;
 }
 async function storeApp(id) {
   if (!IN_EXTENSION) { mockAppId = id || null; return; }
-  if (id) await chrome.storage.local.set({ importAppId: id });
-  else await chrome.storage.local.remove('importAppId');
+  await storeServerValue('importAppId', id);
 }
 async function getStoredTask() {
   if (!IN_EXTENSION) return mockTaskValue;
-  const o = await chrome.storage.local.get('importTaskValue');
-  return o.importTaskValue || null;
+  return (await getServerValue('importTaskValue')) || null;
 }
 async function storeTask(val) {
   if (!IN_EXTENSION) { mockTaskValue = val || null; return; }
-  if (val) await chrome.storage.local.set({ importTaskValue: val });
-  else await chrome.storage.local.remove('importTaskValue');
+  await storeServerValue('importTaskValue', val);
 }
 
 // Import profiles: named bundles of import settings the user can pick in one
@@ -198,22 +231,19 @@ let mockProfiles = null; // preview-only persistence
 let mockActiveProfileId = null;
 async function getProfiles() {
   if (!IN_EXTENSION) return mockProfiles || [];
-  const o = await chrome.storage.local.get('importProfiles');
-  return o.importProfiles || [];
+  return (await getServerValue('importProfiles')) || [];
 }
 async function storeProfiles(list) {
   if (!IN_EXTENSION) { mockProfiles = list; return; }
-  await chrome.storage.local.set({ importProfiles: list });
+  await storeServerValue('importProfiles', list);
 }
 async function getActiveProfileId() {
   if (!IN_EXTENSION) return mockActiveProfileId;
-  const o = await chrome.storage.local.get('importActiveProfileId');
-  return o.importActiveProfileId || null;
+  return (await getServerValue('importActiveProfileId')) || null;
 }
 async function storeActiveProfileId(id) {
   if (!IN_EXTENSION) { mockActiveProfileId = id || null; return; }
-  if (id) await chrome.storage.local.set({ importActiveProfileId: id });
-  else await chrome.storage.local.remove('importActiveProfileId');
+  await storeServerValue('importActiveProfileId', id);
 }
 
 // Sticky last-used tab: reopen the popup on whichever tab was last active
@@ -414,7 +444,11 @@ function prefixDateLoc(loc) {
   return `${prefix}${cleaned ? `${todayStr()}-${cleaned}` : todayStr()}`;
 }
 
-function handleUnauthorized() { showView('signedout'); void refreshReauthNote(); }
+function handleUnauthorized() {
+  showView('signedout');
+  void refreshReauthNote();
+  initServers().catch((err) => console.error(err)); // the switcher marks this server as signed out
+}
 
 // The sign-in-again line shows while a stored token is one this version cannot use (granted a narrower scope).
 async function refreshReauthNote() {
@@ -847,6 +881,7 @@ async function onImport() {
 
   btn.disabled = true;
   btn.textContent = 'Importing…';
+  $('#server-select').disabled = true; // a switch reloads the popup and would lose this import's result
   try {
     let resp;
     if (source === 'file') {
@@ -874,9 +909,11 @@ async function onImport() {
     btn.textContent = 'Imported ✓';
   } catch (err) {
     btn.disabled = false;
-    btn.textContent = 'Import to Hadron';
+    btn.textContent = 'Import to Amalit';
     if (err.unauthorized) return handleUnauthorized();
     setStatus('#import-status', 'err', err.message);
+  } finally {
+    $('#server-select').disabled = false;
   }
 }
 
@@ -898,7 +935,7 @@ function showImportResult(node, loc) {
   const portal = $('#import-result-portal');
   // Fall back to the target memory (from the picker) when the server echoed no
   // node URN, so "Open in portal" still links somewhere useful.
-  const href = portalUrlForUrn(urn) || portalUrlForNode(node?.memoryId || $('#memory').value, node?.id);
+  const href = portalForUrn(urn) || portalForNode(node?.memoryId || $('#memory').value, node?.id);
   if (href) {
     portal.href = href;
     portal.classList.remove('hidden');
@@ -955,7 +992,7 @@ function resetImportResult() {
   if (runEl) { runEl.classList.add('hidden'); runEl.textContent = ''; }
   const btn = $('#btn-import');
   btn.disabled = false;
-  btn.textContent = 'Import to Hadron';
+  btn.textContent = 'Import to Amalit';
 }
 
 // ── Tasks tab ────────────────────────────────────────────────────────────────
@@ -1073,7 +1110,7 @@ function hitToDetail(h) {
     kind: h.entityType,
     title: h.name || h.urn || h.id,
     urn: h.urn,
-    portal: portalUrlForUrn(h.urn) || portalUrlForNode(h.memoryId, h.entityType === 'node' ? h.id : null),
+    portal: portalForUrn(h.urn) || portalForNode(h.memoryId, h.entityType === 'node' ? h.id : null),
     fields: [
       h.matchedField && { k: 'Matched', v: h.matchedField },
     ].filter(Boolean),
@@ -1086,7 +1123,7 @@ function taskToDetail(t) {
     kind: 'task',
     title: t.name,
     urn: t.urn || null,
-    portal: portalUrlForUrn(t.urn) || portalUrlForNode(t.memoryId, t.id),
+    portal: portalForUrn(t.urn) || portalForNode(t.memoryId, t.id),
     fields: [
       { k: 'LOC', v: t.loc, mono: true },
       t.nodeType && { k: 'Type', v: t.nodeType },
@@ -1102,7 +1139,7 @@ function memoryToDetail(m) {
     kind: m.class || 'memory',
     title: m.name,
     urn: m.urn,
-    portal: portalUrlForUrn(m.urn) || portalUrlForNode(m.id, null),
+    portal: portalForUrn(m.urn) || portalForNode(m.id, null),
     fields: [
       m.shortDescription && { k: 'Summary', v: m.shortDescription },
     ].filter(Boolean),
@@ -1165,11 +1202,9 @@ function urnChip(value, typeHint) {
     return b;
   };
 
-  wrap.append(
-    code,
-    mkBtn('copy', 'Copy URN', fullUrn),
-    mkBtn('link', 'Copy URL', buildResolverUrl(PORTAL_URL, fullUrn)),
-  );
+  wrap.append(code, mkBtn('copy', 'Copy URN', fullUrn));
+  // No link without a known portal for this server.
+  if (activeServer.portalUrl) wrap.append(mkBtn('link', 'Copy URL', buildResolverUrl(activeServer.portalUrl, fullUrn)));
   return wrap;
 }
 
@@ -1274,12 +1309,12 @@ async function onSignIn() {
     setStatus('#signin-error', 'err', err.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Sign in to Hadron';
+    btn.textContent = 'Sign in to Amalit';
   }
 }
 
 async function onSignOut() {
-  try { await bg('signOut'); } finally { showView('signedout'); }
+  try { await bg('signOut'); await initServers(); } finally { showView('signedout'); }
 }
 
 // ── init ─────────────────────────────────────────────────────────────────────
@@ -1287,6 +1322,7 @@ async function onSignOut() {
 const TAB_NAMES = ['find', 'import', 'tasks', 'memories'];
 
 async function enterApp() {
+  await initServers(); // the switcher says which servers are signed in
   showView('app');
   await initOrgs(); // load orgs + active-org selection before the first tab fetch
   const last = await getStoredLastTab(); // reopen the last-used tab (issue #19)
@@ -1303,6 +1339,7 @@ async function init() {
   $('#find-submit').addEventListener('click', () => performFind($('#find-input').value));
   $('#find-prev').addEventListener('click', () => { findPage--; fetchFindPage(); });
   $('#find-next').addEventListener('click', () => { findPage++; fetchFindPage(); });
+  $('#server-select').addEventListener('change', onServerChange);
   $('#org-select').addEventListener('change', onOrgChange);
   $('#task-find').addEventListener('input', (e) => renderTasks(e.target.value));
   $('#task-find').addEventListener('keydown', (e) => { if (e.key === 'Enter') renderTasks(e.target.value); });
@@ -1340,6 +1377,7 @@ async function init() {
 
   showView('loading');
   try {
+    await initServers();
     const { signedIn, reauth } = await bg('getAuthState');
     if (signedIn) await enterApp();
     else {
@@ -1349,6 +1387,7 @@ async function init() {
   } catch (err) {
     console.error(err);
     showView('signedout');
+    setStatus('#signin-error', 'err', err.message); // or a failed start looks like being signed out
   }
 }
 

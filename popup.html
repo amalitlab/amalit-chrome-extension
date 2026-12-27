@@ -4,18 +4,22 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="stylesheet" href="popup.css" />
-    <title>Hadron Chrome Extension</title>
+    <title>Amalit Chrome Extension</title>
   </head>
   <body>
     <header class="topbar">
       <button id="header-back" class="linkbtn hidden">‹ Back</button>
       <span id="brand" class="brand">
         <img src="icons/icon-32.png" alt="" class="logo" />
-        <span class="title">Hadron</span>
+        <span class="title">Amalit</span>
       </span>
       <select id="org-select" class="org-select hidden" title="Active organization" aria-label="Active organization"></select>
       <button id="btn-signout" class="linkbtn topbar-right hidden">Sign out</button>
     </header>
+    <div id="server-bar" class="server-bar">
+      <label for="server-select">Server</label>
+      <select id="server-select"></select>
+    </div>
     <p id="org-hint" class="org-hint hidden" role="status"></p>
 
     <!-- Loading -->
@@ -26,9 +30,9 @@
     <!-- Signed out -->
     <section id="view-signedout" class="view hidden">
       <p id="reauth-note" class="muted hidden">Sign in again to continue: this version asks for access it did not have before.</p>
-      <p class="muted">Sign in with your Hadron account to get started.</p>
+      <p class="muted">Sign in with your account on <strong id="signin-server">Amalit</strong> to get started.</p>
       <div id="signin-error" class="status hidden" role="alert"></div>
-      <button id="btn-signin" class="primary">Sign in to Hadron</button>
+      <button id="btn-signin" class="primary">Sign in to Amalit</button>
     </section>
 
     <!-- Signed-in app -->
@@ -45,7 +49,7 @@
         <div class="searchbar">
           <span class="searchbar-input">
             <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>
-            <input id="find-input" type="search" class="search" placeholder="Search Hadron…" autocomplete="off" />
+            <input id="find-input" type="search" class="search" placeholder="Search Amalit…" autocomplete="off" />
           </span>
           <button id="find-submit" class="search-submit" title="Search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
         </div>
@@ -154,13 +158,13 @@
 
         <!-- Success result: green message + URN chip (copy buttons) + Open button -->
         <div id="import-result" class="import-result hidden" role="status" aria-live="polite">
-          <div class="status ok import-result-msg">Successfully imported into Hadron!</div>
+          <div class="status ok import-result-msg">Successfully imported into Amalit!</div>
           <div id="import-result-urn" class="import-result-urn"></div>
           <div id="import-result-run" class="import-result-run hidden"></div>
           <a id="import-result-portal" class="btn-secondary hidden" target="_blank" rel="noopener">Open in portal ↗</a>
         </div>
 
-        <button id="btn-import" class="primary">Import to Hadron</button>
+        <button id="btn-import" class="primary">Import to Amalit</button>
       </div>
 
       <!-- Tasks -->
